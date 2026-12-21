@@ -78,6 +78,8 @@ dependencies {
     implementation(libs.datastore.preferences)
     implementation(libs.coroutines.android)
     implementation(libs.room.runtime)
+    implementation(libs.okhttp)
+    implementation(libs.work.runtime)
     ksp(libs.room.compiler)
 
     testImplementation(composeBom)
@@ -87,4 +89,6 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.robolectric)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 }

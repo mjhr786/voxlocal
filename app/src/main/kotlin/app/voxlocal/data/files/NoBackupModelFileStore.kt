@@ -32,6 +32,10 @@ class NoBackupModelFileStore(
         resolve(ModelPaths.partialRelative(modelId))?.delete()
     }
 
+    override fun deletePartial(modelId: ModelId) {
+        resolve(ModelPaths.partialRelative(modelId))?.delete()
+    }
+
     private fun resolve(relative: String): File? {
         val rootCanonical = root.canonicalFile
         val candidate = File(rootCanonical, relative).canonicalFile

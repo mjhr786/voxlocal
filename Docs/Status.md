@@ -42,7 +42,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
 | 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Models and Model detail screenshots match the speech fixture. |
-| 5 | Durable downloader, tested against a fake server | Not started |
+| 5 | Durable downloader, tested against a fake server | Code is in this change. Actions is not recorded. Not accepted. |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
 | 7 | In-app recording produces a transcript on a phone | Not started |
 | 8 | System voice-input paths return that transcript | Not started |
@@ -80,7 +80,22 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [x] That run covers legal and illegal transitions, one active speech model, an incompatible abi, deletion of the active row, deletion while the gate is busy, a fixture that cannot be queued or activated, and startup repair. `navigationReachesEveryScreen` passed.
 - [x] The owner installed the updated debug APK on the iQOO Neo 6 on 21 December 2026. Two screenshots at 5:08 show Models and Model detail, with Models selected in the bar. Models shows Speech, “Fixture ASR (not a real model)”, “Fixture — not a real model”, “Downloads are not available yet.”, “Transcription is not available yet.”, Language model, “The language model is not available yet.”, and Model detail. Model detail shows the same fixture name and banner, the same two unavailable lines, Size “32 bytes”, License “fixture”, Language “en”, and Memory “Not a real model.”, with Back in the top bar. No Download button, Transcribe button, or polish switch is on either screen. Home, History, and Settings are not in these screenshots. Onboarding is not in these screenshots. The phone identity stays Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB.
 
-The manifest still has no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine is not bound. Startup repair does not enqueue a transfer. A dead transfer is already `Paused` with `ProcessDeath` when the downloader arrives, so that milestone resumes those rows. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
+At the end of Prompt 4 the manifest had no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine was not bound. Startup repair did not enqueue a transfer. A dead transfer was already `Paused` with `ProcessDeath`, which Prompt 5 resumes. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
+
+## Prompt 5
+
+Not accepted. This change adds the downloader. `./gradlew :app:assembleDebug :app:testDebugUnitTest` has not been recorded for it. Kill-and-resume on a phone has not been run.
+
+- [ ] Actions has not been recorded for this commit.
+- [ ] The owner has not installed this APK. The phone still runs the Prompt 4 build from Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`.
+- The Models screen still says “Downloads are not available yet.” There is no Download button. The only catalog row is the speech fixture. Production code does not open a socket for that fixture.
+- No real model URL, size, or SHA-256 was added. Tests use a fake HTTPS server and small bodies. A bad checksum cannot become active. A resumed body is hashed from byte 0. A full-body 200 replaces a partial and does not keep the discarded prefix.
+- OkHttp 5.5.1 (Apache-2.0, Maven Central, 22 October 2026) and WorkManager 2.12.0 (Apache-2.0, release notes 23 September 2026). WorkManager’s minSdk is 24. The app minSdk stays 29.
+- The manifest adds `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It still has no `RECORD_AUDIO` and no microphone foreground-service type. Cleartext is off.
+- WorkManager’s own manifest merge adds `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `FOREGROUND_SERVICE`. Those stay. The library needs them. `SystemForegroundService` is merged with `foregroundServiceType="dataSync"`.
+- WorkManager 2.12.0 can throw `InvalidForegroundServiceTypeException` on Android 17 when `setForeground` reports type none (issue tracker 577459420). The test phone is Android 14. The worker catches `SecurityException` and `IllegalStateException`, leaves the partial, and does not start the data-sync service.
+- Startup repair enqueues unattended work only for a non-fixture row that is `Paused` with `ProcessDeath`. A user pause stays paused. `ModelDownloadService` returns `START_NOT_STICKY`. `onTimeout` pauses and does not start another data-sync service.
+- The speech engine is not bound. `active_polish_model_id` is still absent. History still has no insert.
 
 ## MVP acceptance
 
@@ -132,8 +147,10 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | Compose UI test | BOM 2026.12.00 | Apache-2.0 | `ui-test-junit4` and `ui-test-manifest` follow the Compose BOM. |
 | KSP | 2.3.16 | Apache-2.0 | GitHub releases, 16 December 2026, latest stable. Kotlin’s compatibility table still lists 2.3.15 with Kotlin 2.5.0. 2.3.16 is the newer stable and fixes the KSP task dependency when AGP’s built-in Kotlin is used and the `kotlin-android` plugin is not applied. KSP is a build tool. It is not in the APK and it is not in the settings license list. |
 | Room | 2.8.5 | Apache-2.0 | Room release notes, 9 September 2026, latest stable of `androidx.room`. Room 3.0.3 is the `androidx.room3` line and is not used. `room-ktx` is not a dependency. The compiler runs through KSP. |
+| OkHttp | 5.5.1 | Apache-2.0 | Maven Central, 22 October 2026, latest stable. 4.12.1 is not used. The test server is `mockwebserver3` 5.5.1, test only. `okhttp-tls` 5.5.1 is test only. |
+| WorkManager | 2.12.0 | Apache-2.0 | WorkManager release notes, 23 September 2026, latest stable. Not expedited. The unattended job requires a connected network. |
 
-OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is not bound. Startup repair pauses a dead transfer and does not enqueue a new one. The manifest has no `INTERNET` permission and no `RECORD_AUDIO` permission. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum.
+`active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is not bound. Startup repair pauses a dead transfer and enqueues unattended work for a non-fixture `Paused` / `ProcessDeath` row. A user pause is not resumed. The manifest has `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It has no `RECORD_AUDIO` permission and no microphone foreground-service type. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum. No real model URL is pinned.
 
 ## Challenges
 

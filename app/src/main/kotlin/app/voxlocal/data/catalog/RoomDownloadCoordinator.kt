@@ -24,6 +24,7 @@ import app.voxlocal.domain.model.ModelId
 import app.voxlocal.domain.model.ModelRole
 import app.voxlocal.domain.model.PolicyDecision
 import app.voxlocal.domain.model.Transition
+import app.voxlocal.domain.model.advance
 import app.voxlocal.domain.model.notDownloadedJob
 import app.voxlocal.domain.settings.SettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -135,6 +136,61 @@ class RoomDownloadCoordinator(
         return CommandResult.Applied
     }
 
+    override suspend fun pause(modelId: ModelId): CommandResult {
+        val entry = catalog.find(modelId) ?: return reject(modelId, DownloadError.Unknown)
+        if (entry.isFixture) return reject(modelId, DownloadError.FixtureBlocked)
+        val now = clock.nowEpochMs()
+        val current = jobs.all().firstOrNull { it.modelId == modelId } ?: return reject(modelId, DownloadError.Unknown)
+        val updated = when (val transition = DownloadStateMachine.on(current.state, DownloadEvent.UserPaused)) {
+            is Transition.Rejected -> return CommandResult.Rejected(transition.error)
+            is Transition.Applied -> current.advance(transition, now)
+        }
+        jobs.saveAll(listOf(updated))
+        log(modelId, updated.state)
+        return CommandResult.Applied
+    }
+
+    override suspend fun resume(modelId: ModelId): CommandResult {
+        val entry = catalog.find(modelId) ?: return reject(modelId, DownloadError.Unknown)
+        if (entry.isFixture) return reject(modelId, DownloadError.FixtureBlocked)
+        val current = jobs.all().firstOrNull { it.modelId == modelId }
+        if (current?.state == DownloadState.Queued || current?.state == DownloadState.Downloading) {
+            return CommandResult.Applied
+        }
+        return enqueue(modelId)
+    }
+
+    override suspend fun cancel(modelId: ModelId): CommandResult {
+        val entry = catalog.find(modelId) ?: return reject(modelId, DownloadError.Unknown)
+        if (entry.isFixture) return reject(modelId, DownloadError.FixtureBlocked)
+        val now = clock.nowEpochMs()
+        val current = jobs.all().firstOrNull { it.modelId == modelId } ?: return CommandResult.Applied
+        val file = files.inspect(modelId, current.finalRelativePath)
+        val verified = file.exists &&
+            file.sha256Hex != null &&
+            file.sha256Hex.equals(entry.sha256Hex, ignoreCase = true) &&
+            file.lengthBytes == entry.sizeBytes &&
+            current.remoteSize == file.lengthBytes
+        val updated = when (
+            val transition = DownloadStateMachine.on(
+                current.state,
+                DownloadEvent.Cancel,
+                verifiedFileExists = verified,
+            )
+        ) {
+            is Transition.Rejected -> return CommandResult.Rejected(transition.error)
+            is Transition.Applied -> {
+                if (verified) files.deletePartial(modelId) else files.deleteManaged(modelId)
+                current.advance(transition, now)
+            }
+        }
+        jobs.saveAll(listOf(updated))
+        if (entry.role == ModelRole.Speech && current.state == DownloadState.Active) writeCache(null)
+        publish(jobs.all())
+        log(modelId, updated.state)
+        return CommandResult.Applied
+    }
+
     override suspend fun delete(modelId: ModelId): CommandResult {
         val entry = catalog.find(modelId) ?: return reject(modelId, DownloadError.Unknown)
         val now = clock.nowEpochMs()
@@ -167,6 +223,7 @@ class RoomDownloadCoordinator(
         val repaired = repairActive(paused, now)
         val originalById = original.associateBy { it.modelId }
         jobs.saveAll(repaired.filter { it != originalById[it.modelId] })
+        scheduleProcessDeath(repaired)
         val speechKeeper = speechKeeper(repaired)
         writeCache(speechKeeper?.value)
         names.value = speechKeeper?.let { catalog.find(it)?.displayName }
@@ -176,10 +233,17 @@ class RoomDownloadCoordinator(
         if (job.state != DownloadState.Downloading && job.state != DownloadState.Verifying) return job
         val transition = DownloadStateMachine.on(job.state, DownloadEvent.ProcessDied)
         if (transition !is Transition.Applied) return job
-        val entry = catalog.find(job.modelId)
-        if (entry != null && !entry.isFixture) resume.schedule(job.modelId)
         log(job.modelId, transition.state)
         return job.advance(transition, now)
+    }
+
+    private fun scheduleProcessDeath(rows: List<DownloadJob>) {
+        for (job in rows) {
+            if (job.state != DownloadState.Paused || job.errorCode != DownloadError.ProcessDeath) continue
+            val entry = catalog.find(job.modelId) ?: continue
+            if (entry.isFixture) continue
+            resume.schedule(job.modelId)
+        }
     }
 
     /**
@@ -304,17 +368,4 @@ class RoomDownloadCoordinator(
     }
 }
 
-private fun DownloadJob.advance(applied: Transition.Applied, now: Long): DownloadJob {
-    val cleared = applied.state == DownloadState.NotDownloaded
-    return copy(
-        state = applied.state,
-        errorCode = applied.error,
-        checksumResult = applied.checksum ?: checksumResult,
-        bytesDownloaded = if (cleared) 0 else bytesDownloaded,
-        remoteSize = if (cleared) null else remoteSize,
-        partialRelativePath = if (cleared) null else partialRelativePath,
-        finalRelativePath = if (cleared) null else finalRelativePath,
-        supportsRange = if (cleared) null else supportsRange,
-        updatedAtEpochMs = now,
-    )
-}
+

@@ -46,19 +46,55 @@ class ArchitectureBoundaryTest {
     @Test
     fun catalogDoesNotOpenTheNetworkOrBackUpHistory() {
         val main = sourceRoot().resolve("main")
+        val domain = main.resolve("kotlin/app/voxlocal/domain")
+        val ui = main.resolve("kotlin/app/voxlocal/ui")
+        listOf(domain, ui).forEach { root ->
+            kotlinFiles(root).forEach { file ->
+                val folded = file.readText().lowercase()
+                assertFalse(file.path, folded.contains("okhttp"))
+                assertFalse(file.path, folded.contains("workmanager"))
+            }
+        }
         main.walkTopDown()
             .filter { it.isFile && it.extension in setOf("kt", "xml") }
             .forEach { file ->
                 val text = file.readText()
                 val folded = text.lowercase()
-                assertFalse(file.path, folded.contains("okhttp"))
                 assertFalse(file.path, folded.contains("httpurlconnection"))
                 assertFalse(file.path, folded.contains("java.net.url"))
-                assertFalse(file.path, folded.contains("workmanager"))
                 assertFalse(file.path, folded.contains("fallbacktodestructivemigration"))
                 assertFalse(file.path, text.contains("RECORD_AUDIO"))
-                assertFalse(file.path, text.contains("android.permission.INTERNET"))
+                assertFalse(file.path, text.contains("FOREGROUND_SERVICE_MICROPHONE"))
             }
+
+        val client = main.resolve("kotlin/app/voxlocal/data/download/OkHttpDownloadClient.kt").readText()
+        assertTrue(client.contains("fun createProductionClient(versionName: String)"))
+        assertFalse(client.lowercase().contains("trustall"))
+        assertFalse(client.contains("hostnameVerifier"))
+        assertTrue(client.contains("scheme != \"https\""))
+
+        val worker = main.resolve("kotlin/app/voxlocal/data/download/DownloadResumeWorker.kt").readText()
+        assertFalse(worker.contains("ModelDownloadService"))
+        assertFalse(worker.contains("startForegroundService"))
+        assertFalse(worker.contains("AudioRecord"))
+        assertTrue(worker.contains("FOREGROUND_SERVICE_TYPE_DATA_SYNC"))
+        assertTrue(worker.contains("ExistingWorkPolicy").not())
+
+        val resume = main.resolve("kotlin/app/voxlocal/data/download/WorkManagerResume.kt").readText()
+        assertTrue(resume.contains("ExistingWorkPolicy.KEEP"))
+        assertFalse(resume.contains("startForegroundService"))
+        assertFalse(resume.contains("setExpedited"))
+
+        val service = main.resolve("kotlin/app/voxlocal/data/download/ModelDownloadService.kt").readText()
+        assertTrue(service.contains("START_NOT_STICKY"))
+        assertTrue(service.contains("fun onTimeout(startId: Int)"))
+        assertTrue(service.contains("fun onTimeout(startId: Int, fgsType: Int)"))
+        assertFalse(service.contains("FOREGROUND_SERVICE_TYPE_MICROPHONE"))
+
+        val interactive = main.resolve("kotlin/app/voxlocal/data/download/InteractiveDownload.kt").readText()
+        assertTrue(interactive.contains("cancelUniqueWork"))
+        assertTrue(interactive.contains("startForegroundService"))
+        assertFalse(interactive.contains("ExistingWorkPolicy.KEEP"))
 
         val backup = main.resolve("res/xml/backup_rules.xml").readText()
         val extraction = main.resolve("res/xml/data_extraction_rules.xml").readText()
@@ -74,6 +110,15 @@ class ArchitectureBoundaryTest {
         assertFalse(manifest.contains("allowBackup=\"false\""))
         assertTrue(manifest.contains("@xml/backup_rules"))
         assertTrue(manifest.contains("@xml/data_extraction_rules"))
+        assertTrue(manifest.contains("android.permission.INTERNET"))
+        assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_DATA_SYNC"))
+        assertTrue(manifest.contains("android.permission.POST_NOTIFICATIONS"))
+        assertTrue(manifest.contains("android:usesCleartextTraffic=\"false\""))
+        assertTrue(manifest.contains("androidx.work.impl.foreground.SystemForegroundService"))
+        assertTrue(manifest.contains("tools:node=\"merge\""))
+        assertTrue(manifest.contains(".data.download.ModelDownloadService"))
+        assertTrue(manifest.contains("android:foregroundServiceType=\"dataSync\""))
+        assertFalse(manifest.contains("RECORD_AUDIO"))
 
         val database = main.resolve("kotlin/app/voxlocal/data/db/AppDatabase.kt").readText()
         assertTrue(database.contains("exportSchema = true"))

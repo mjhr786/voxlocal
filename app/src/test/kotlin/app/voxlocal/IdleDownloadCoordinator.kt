@@ -19,6 +19,12 @@ object IdleDownloadCoordinator : DownloadCoordinator {
 
     override suspend fun delete(modelId: ModelId): CommandResult = rejected()
 
+    override suspend fun pause(modelId: ModelId): CommandResult = rejected()
+
+    override suspend fun resume(modelId: ModelId): CommandResult = rejected()
+
+    override suspend fun cancel(modelId: ModelId): CommandResult = rejected()
+
     override suspend fun reconcileOnStartup() = Unit
 
     private fun rejected() = CommandResult.Rejected(DownloadError.Unknown)

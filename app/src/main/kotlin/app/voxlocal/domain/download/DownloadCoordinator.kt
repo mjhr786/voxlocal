@@ -31,6 +31,13 @@ interface DownloadCoordinator {
 
     suspend fun delete(modelId: ModelId): CommandResult
 
+    suspend fun pause(modelId: ModelId): CommandResult
+
+    /** Moves a paused or failed row back to queued. It does not open a socket. */
+    suspend fun resume(modelId: ModelId): CommandResult
+
+    suspend fun cancel(modelId: ModelId): CommandResult
+
     suspend fun reconcileOnStartup()
 }
 

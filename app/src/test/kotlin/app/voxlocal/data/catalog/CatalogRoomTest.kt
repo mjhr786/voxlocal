@@ -227,6 +227,33 @@ class CatalogRoomTest {
     }
 
     @Test
+    fun anAlreadyPausedProcessDeathRowIsResumedAndAUserPauseIsNot() = runBlocking {
+        val dead = speech("dead-asr")
+        val user = speech("user-asr")
+        harness(listOf(dead, user)).use { stand ->
+            stand.jobs.saveAll(
+                listOf(
+                    downloaded(dead).copy(
+                        state = DownloadState.Paused,
+                        errorCode = DownloadError.ProcessDeath,
+                        checksumResult = ChecksumResult.NotChecked,
+                    ),
+                    downloaded(user).copy(
+                        state = DownloadState.Paused,
+                        errorCode = null,
+                        checksumResult = ChecksumResult.NotChecked,
+                    ),
+                ),
+            )
+            stand.coordinator.reconcileOnStartup()
+            assertEquals(listOf(dead.id), stand.resume.ids)
+            val rows = stand.jobs.all().associateBy { it.modelId }
+            assertEquals(DownloadState.Paused, rows.getValue(user.id).state)
+            assertNull(rows.getValue(user.id).errorCode)
+        }
+    }
+
+    @Test
     fun aDeadTransferPausesAndOnlyANonFixtureAsksForResume() = runBlocking {
         val real = speech("real-asr")
         val partial = ModelPaths.partialRelative(real.id)
@@ -369,6 +396,10 @@ private class MemoryFiles : ModelFileStore {
     override fun deleteManaged(modelId: ModelId) {
         deleted += modelId.value
         facts.remove(modelId.value)
+    }
+
+    override fun deletePartial(modelId: ModelId) {
+        deleted += "partial:${modelId.value}"
     }
 }
 

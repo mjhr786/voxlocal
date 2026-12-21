@@ -16,6 +16,9 @@ interface ModelFileStore {
     fun inspect(modelId: ModelId, relativePath: String?): FileFacts
 
     fun deleteManaged(modelId: ModelId)
+
+    /** Removes the incoming partial only. A verified final file stays. */
+    fun deletePartial(modelId: ModelId)
 }
 
 object ModelPaths {
