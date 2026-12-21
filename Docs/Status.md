@@ -40,7 +40,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 0 | Standing rules | Recorded in the baseline. Not a pull request. |
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
-| 3 | App shell, real screens, unit tests | Not started |
+| 3 | App shell, real screens, unit tests | Code is on main. Acceptance waits on the Actions run for this commit. |
 | 4 | Catalog and state machine, one speech fixture | Not started |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
@@ -67,6 +67,13 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [ ] A Codespace has not been opened. The workflow used the same `.devcontainer/install-android-sdk.sh` on `ubuntu-latest`.
 - [x] The owner installed the debug APK on an iQOO Neo 6 on 21 December 2026. The first screen showed VoxLocal and the tagline. It does not record audio.
 
+## Prompt 3 acceptance
+
+- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions for the shell screens.
+- [ ] That run's tests show navigation reaching Onboarding, Home, Models, Model detail, History, and Settings.
+- [ ] No screen claims a model can download or transcribe. The models screen has no switch that says polish is on.
+- [ ] The owner installs this debug APK on the iQOO Neo 6. Not run. The APK already on the phone is the Prompt 2 shell.
+
 ## MVP acceptance
 
 A green compile does not check these. A row is passed only with a date and, where the check is on a phone, the phone’s identity.
@@ -87,7 +94,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026. SDK install, assemble, and unit tests succeeded. Artifacts: `debug-apk` (11,600,613 bytes) and `unit-test-results`. Run 1 on `9015901` had failed `:app:checkDebugAarMetadata` against `android-37.0`. The Windows PC has no Java, so the command has not been run there. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026. SDK install, assemble, and unit tests succeeded. Artifacts: `debug-apk` (11,600,613 bytes) and `unit-test-results`. Run 1 on `9015901` had failed `:app:checkDebugAarMetadata` against `android-37.0`. The Windows PC has no Java, so the command has not been run there. The Prompt 3 shell is not in that run. |
 
 ## Pinned versions
 
@@ -109,8 +116,14 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | Compose BOM | 2026.12.00 | Apache-2.0 | Compose setup guide, 16 December 2026. |
 | activity-compose | 1.13.1 | Apache-2.0 | Activity release notes, stable, 18 December 2026. |
 | JUnit | 4.13.2 | EPL-1.0 | Unit test only. |
+| Navigation Compose | 2.10.2 | Apache-2.0 | Navigation release notes, 23 September 2026, stable. This is the NavHost library. Navigation 3 is a different API and is not used. |
+| Lifecycle | 2.11.1 | Apache-2.0 | Lifecycle release notes, 16 December 2026, stable. 2.12.0-rc01 is not used. |
+| DataStore | 1.3.0 | Apache-2.0 | DataStore release notes, 21 October 2026, stable. 1.4.0-alpha01 is not used. |
+| kotlinx.coroutines | 1.11.0 | Apache-2.0 | GitHub release, 8 May 2026, latest stable. 1.12.0-rc01 is not used. |
+| Robolectric | 4.18.1 | MIT | Maven, 19 November 2026, latest stable. Shell tests run at SDK 35 because SDK 36 and newer need JDK 21, and Actions uses Temurin 17. |
+| Compose UI test | BOM 2026.12.00 | Apache-2.0 | `ui-test-junit4` and `ui-test-manifest` follow the Compose BOM. |
 
-Navigation, Lifecycle, DataStore, Room, KSP, OkHttp, MockWebServer, and WorkManager are not dependencies yet.
+Room, KSP, OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is not a DataStore key yet. Prompt 4 adds it as a cache of the Room row. The speech engine is not bound. Prompt 3 wires settings only.
 
 ## Challenges
 

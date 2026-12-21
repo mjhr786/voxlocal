@@ -1,0 +1,199 @@
+package app.voxlocal.ui
+
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import app.voxlocal.AppGraph
+import app.voxlocal.FakeSettingsRepository
+import app.voxlocal.VoxLocalViewModelFactory
+import app.voxlocal.domain.screen.HistoryScreenState
+import app.voxlocal.domain.screen.HomeScreenState
+import app.voxlocal.domain.screen.ModelDetailScreenState
+import app.voxlocal.domain.screen.ModelsScreenState
+import app.voxlocal.ui.history.HistoryScreen
+import app.voxlocal.ui.home.HomeScreen
+import app.voxlocal.ui.models.ModelDetailScreen
+import app.voxlocal.ui.models.ModelsScreen
+import app.voxlocal.ui.onboarding.OnboardingScreen
+import app.voxlocal.ui.theme.VoxLocalTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** SDK 35 matches robolectric.properties. SDK 36+ needs JDK 21, and Actions uses JDK 17. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
+class ShellScreenTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    @Test
+    fun onboardingShowsTheNameTaglineAndTheUncheckedGboardExpectation() {
+        var continued = false
+        compose.setContent {
+            VoxLocalTheme {
+                OnboardingScreen(onContinue = { continued = true })
+            }
+        }
+        compose.onNodeWithText("VoxLocal").assertIsDisplayed()
+        compose.onNodeWithText("Voice AI. Completely on-device.").assertIsDisplayed()
+        compose.onNodeWithText(
+            "Gboard is expected not to use another app's voice recognition. That has not been checked on this phone.",
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("The microphone is not used yet. Recording is not available in this version.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("System voice input is not available yet. When it is, you choose it in the system settings. This app cannot select it for you.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        assertTrue(continued)
+    }
+
+    @Test
+    fun homeIsIdleWithNoModelAndNoTranscript() {
+        compose.setContent {
+            VoxLocalTheme {
+                HomeScreen(
+                    state = HomeScreenState.Unavailable,
+                    onMicrophone = {},
+                    onCancel = {},
+                    onCopy = {},
+                    onSetup = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Idle").assertIsDisplayed()
+        compose.onNodeWithText("No speech model").assertIsDisplayed()
+        compose.onNodeWithText("No text yet").assertIsDisplayed()
+        compose.onNodeWithText("Downloads are not available yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Transcription is not available yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Microphone").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("Cancel").assertIsNotEnabled()
+        compose.onNodeWithText("Copy").assertIsNotEnabled()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+    }
+
+    @Test
+    fun modelsHaveNoPolishSwitchAndNoDownload() {
+        compose.setContent {
+            VoxLocalTheme {
+                ModelsScreen(state = ModelsScreenState.Empty, onOpenDetail = {})
+            }
+        }
+        compose.onNodeWithText("No speech models.").assertIsDisplayed()
+        compose.onNodeWithText("The language model is not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("Downloads are not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("Transcription is not available yet.").assertIsDisplayed()
+        compose.onAllNodes(switchRole()).assertCountEquals(0)
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+    }
+
+    @Test
+    fun modelDetailDoesNotInventAModel() {
+        compose.setContent {
+            VoxLocalTheme {
+                ModelDetailScreen(state = ModelDetailScreenState.Empty)
+            }
+        }
+        compose.onNodeWithText("No model is selected.").assertIsDisplayed()
+        compose.onNodeWithText("Downloads are not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("Transcription is not available yet.").assertIsDisplayed()
+        compose.onAllNodesWithText("Not available yet.").assertCountEquals(4)
+        compose.onNodeWithText("Download").assertDoesNotExist()
+    }
+
+    @Test
+    fun historyIsEmptyAndDeleteStaysOff() {
+        var deleted = false
+        compose.setContent {
+            VoxLocalTheme {
+                HistoryScreen(state = HistoryScreenState.Empty, onDeleteAll = { deleted = true })
+            }
+        }
+        compose.onNodeWithText("No transcripts yet.").assertIsDisplayed()
+        compose.onNodeWithText("Delete all").assertIsNotEnabled()
+        assertFalse(deleted)
+    }
+
+    @Test
+    fun historyDeleteAsksBeforeItRuns() {
+        var deleted = 0
+        compose.setContent {
+            VoxLocalTheme {
+                HistoryScreen(
+                    state = HistoryScreenState(entryCount = 1),
+                    onDeleteAll = { deleted += 1 },
+                )
+            }
+        }
+        compose.onNodeWithText("Delete all").performClick()
+        compose.onNodeWithText("Delete all transcripts?").assertIsDisplayed()
+        compose.onNodeWithText("Keep").performClick()
+        assertEquals(0, deleted)
+        compose.onNodeWithText("Delete all").performClick()
+        compose.onNodeWithText("Delete").performClick()
+        assertEquals(1, deleted)
+    }
+
+    @Test
+    fun navigationReachesEveryScreen() {
+        val repository = FakeSettingsRepository()
+        val factory = VoxLocalViewModelFactory(AppGraph(repository))
+        compose.setContent {
+            VoxLocalTheme {
+                AppNavHost(factory)
+            }
+        }
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Continue").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Idle").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("No speech model").assertIsDisplayed()
+        compose.onNodeWithText("Microphone").assertIsNotEnabled()
+
+        compose.onNodeWithText("Models").performClick()
+        compose.onNodeWithText("The language model is not available yet.").assertIsDisplayed()
+        compose.onAllNodes(switchRole()).assertCountEquals(0)
+        compose.onNodeWithText("Model detail").performClick()
+        compose.onNodeWithText("No model is selected.").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.onNodeWithText("No speech models.").assertIsDisplayed()
+
+        compose.onNodeWithText("History").performClick()
+        compose.onNodeWithText("No transcripts yet.").assertIsDisplayed()
+        compose.onNodeWithText("Delete all").assertIsNotEnabled()
+
+        compose.onNodeWithText("Settings").performClick()
+        compose.onNodeWithText("Voice AI. Completely on-device.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("60 seconds").performScrollTo().assertIsDisplayed()
+        compose.onAllNodes(switchRole()).assertCountEquals(1)
+        compose.onNodeWithText("Add a trailing space").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) { repository.current().trailingSpace }
+
+        compose.onNodeWithText("Home").performClick()
+        compose.onNodeWithText("Idle").assertIsDisplayed()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+    }
+}
+
+private fun switchRole(): SemanticsMatcher =
+    SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)
