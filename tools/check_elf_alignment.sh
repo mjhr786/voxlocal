@@ -81,9 +81,13 @@ if [[ -z "${speech}" ]]; then
 fi
 
 symbol="Java_app_voxlocal_engine_NativeBridge_nativeVersion"
-if ! "${nm}" -D "${speech}" | grep -q " ${symbol}$"; then
+# Write the table first. grep -q closes the pipe early, and pipefail then
+# treats the resulting SIGPIPE from llvm-nm as a missing symbol.
+nm_out="${work}/speech-nm.txt"
+"${nm}" -D "${speech}" > "${nm_out}"
+if ! grep -q " ${symbol}$" "${nm_out}"; then
     echo "Missing dynamic symbol ${symbol}" >&2
-    "${nm}" -D "${speech}" >&2 || true
+    cat "${nm_out}" >&2
     exit 1
 fi
 echo "Symbol ${symbol} is exported"
