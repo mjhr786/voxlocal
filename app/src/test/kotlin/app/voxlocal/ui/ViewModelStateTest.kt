@@ -17,10 +17,14 @@ import app.voxlocal.ui.onboarding.OnboardingViewModel
 import app.voxlocal.ui.settings.SettingsViewModel
 import app.voxlocal.ui.shell.AppViewModel
 import app.voxlocal.ui.shell.StartGate
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -109,14 +113,15 @@ class ViewModelStateTest {
     }
 }
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule : TestWatcher() {
     private val dispatcher = UnconfinedTestDispatcher()
 
     override fun starting(description: Description) {
-        kotlinx.coroutines.Dispatchers.setMain(dispatcher)
+        Dispatchers.setMain(dispatcher)
     }
 
     override fun finished(description: Description) {
-        kotlinx.coroutines.Dispatchers.resetMain()
+        Dispatchers.resetMain()
     }
 }
