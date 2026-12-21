@@ -40,7 +40,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 0 | Standing rules | Recorded in the baseline. Not a pull request. |
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
-| 3 | App shell, real screens, unit tests | Actions passed on 21 December 2026. The owner still needs to install the new debug APK. |
+| 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
 | 4 | Catalog and state machine, one speech fixture | Not started |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
@@ -72,13 +72,13 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, on 21 December 2026. 28 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (12,817,798 bytes) and `unit-test-results` (14,860 bytes). Robolectric ran at SDK 35 because JDK 17 cannot run Robolectric SDK 36. `targetSdk` stayed 36. Run [50777969071](https://github.com/mjhr786/voxlocal/actions/runs/50777969071) on `9022f6e` failed `:app:compileDebugKotlin`. Run [50779454433](https://github.com/mjhr786/voxlocal/actions/runs/50779454433) on `d989b24` failed `:app:compileDebugUnitTestKotlin`.
 - [x] `navigationReachesEveryScreen` passed. It opens Onboarding, Home, Models, Model detail, History, and Settings.
 - [x] `modelsHaveNoPolishSwitchAndNoDownload` and `ArchitectureBoundaryTest` passed. No screen claims a model can download or transcribe. The models screen has no switch that says polish is on.
-- [ ] The owner installs this debug APK on the iQOO Neo 6. Not run. The APK already on the phone is the Prompt 2 shell. Install the `debug-apk` artifact from run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917).
+- [x] The owner installed the updated debug APK on the iQOO Neo 6 on 21 December 2026. The screenshot shows Home: Idle, no speech model, Microphone, Cancel, and Copy appear disabled, “No text yet”, “Downloads are not available yet.”, “Transcription is not available yet.”, Setup, and the Home, Models, History, and Settings bar with Home selected. Onboarding is not in the screenshot. The phone identity stays Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB.
 
 ## MVP acceptance
 
 A green compile does not check these. A row is passed only with a date and, where the check is on a phone, the phone’s identity.
 
-- [x] 1. A phone can install the debug or release APK. Passed 21 December 2026 on the iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB. The debug APK opened to VoxLocal and the tagline.
+- [x] 1. A phone can install the debug or release APK. Passed 21 December 2026 on the iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB. The first debug APK opened to VoxLocal and the tagline. A later screenshot of the Prompt 3 update shows Home: Idle, no speech model, and the unavailable download and transcription lines.
 - [ ] 2. The user can grant the microphone permission and select the voice-input provider from in-app instructions.
 - [ ] 3. The app can download the one pinned speech model, verify it, activate it, and delete it.
 - [ ] 4. With the network off, an in-app recording produces text.
