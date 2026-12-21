@@ -35,9 +35,12 @@ import app.voxlocal.engine.TranscribeCppEngine
 import app.voxlocal.engine.UnavailableSpeechEngine
 import app.voxlocal.engine.UnavailableTextPolish
 import app.voxlocal.speech.InProcessDictation
+import app.voxlocal.speech.NoVoiceIme
 import app.voxlocal.speech.RecorderHost
 import app.voxlocal.speech.SystemElapsedClock
 import app.voxlocal.speech.SystemSpeechBridge
+import app.voxlocal.speech.VoiceImeSink
+import app.voxlocal.speech.VoicePanels
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -64,6 +67,7 @@ class AppGraph(
     val microphoneGranted: () -> Boolean = { false },
     val speechBridge: SystemSpeechBridge = SystemSpeechBridge(),
     val modelJobs: Flow<List<DownloadJob>> = emptyFlow(),
+    val voiceIme: VoiceImeSink = NoVoiceIme,
 ) {
     private val engineLabelState = MutableStateFlow<String?>(null)
     val engineLabel: StateFlow<String?> = engineLabelState
@@ -103,6 +107,7 @@ class AppGraph(
                 clipboard = clipboard,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
                 external = speechBridge,
+                finishVoicePanel = VoicePanels::finish,
             )
             val residency = SpeechResidency(
                 jobs = jobs,
@@ -154,6 +159,7 @@ class AppGraph(
                 },
                 speechBridge = speechBridge,
                 modelJobs = jobs.observe(),
+                voiceIme = dictation,
             )
         }
     }

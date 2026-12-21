@@ -1,0 +1,165 @@
+package app.voxlocal.speech
+
+import android.content.Intent
+import android.inputmethodservice.InputMethodService
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.setViewTreeLifecycleOwner
+import androidx.lifecycle.setViewTreeViewModelStoreOwner
+import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.voxlocal.VoxLocalApp
+import app.voxlocal.domain.session.DictationState
+import app.voxlocal.domain.session.SessionOrigin
+import app.voxlocal.domain.session.StartRequest
+import app.voxlocal.domain.session.StartResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Voice-only input method. The start tap opens the visible panel.
+ * This service does not open the microphone and does not read the field.
+ */
+class VoiceInputMethodService : InputMethodService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var owners: ImeComposeLifecycle? = null
+
+    @Volatile
+    private var voiceSessionId: String? = null
+
+    private var hiddenAfterShow = false
+
+    @Volatile
+    private var opening = false
+
+    override fun onCreate() {
+        super.onCreate()
+        val created = ImeComposeLifecycle()
+        created.create()
+        owners = created
+    }
+
+    override fun onCreateInputView(): View {
+        val owner = owners ?: ImeComposeLifecycle().also {
+            it.create()
+            owners = it
+        }
+        owner.resume()
+        val compose = ComposeView(this)
+        compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        compose.setViewTreeLifecycleOwner(owner)
+        compose.setViewTreeViewModelStoreOwner(owner)
+        compose.setViewTreeSavedStateRegistryOwner(owner)
+        val dictation = (application as? VoxLocalApp)?.appGraph?.dictation
+        compose.setContent {
+            MaterialTheme {
+                val idle = remember { MutableStateFlow(DictationState.Idle) }
+                val state by (dictation?.state ?: idle).collectAsStateWithLifecycle()
+                VoiceImePanel(
+                    state = state,
+                    onStart = ::onStartTapped,
+                    onStop = { scope.launch { dictation?.stop() } },
+                    onCancel = { scope.launch { dictation?.cancel() } },
+                    onCopy = { text -> (application as? VoxLocalApp)?.appGraph?.clipboard?.copy(text) },
+                )
+            }
+        }
+        return compose
+    }
+
+    override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        super.onStartInput(attribute, restarting)
+        val id = voiceSessionId ?: return
+        val graph = (application as? VoxLocalApp)?.appGraph ?: return
+        val secret = InputSensitivity.isSecret(attribute.inputType)
+        val committer = InputConnectionCommitter(currentInputConnection)
+        scope.launch {
+            if (voiceSessionId != id) return@launch
+            graph.voiceIme.onImeConnection(id, secret, committer)
+        }
+    }
+
+    override fun onWindowHidden() {
+        hiddenAfterShow = true
+        super.onWindowHidden()
+        (application as? VoxLocalApp)?.appGraph?.voiceIme?.onImeWindowHidden()
+    }
+
+    override fun onWindowShown() {
+        super.onWindowShown()
+        if (hiddenAfterShow) {
+            (application as? VoxLocalApp)?.appGraph?.clipboard?.clearIfReturning()
+            hiddenAfterShow = false
+        }
+    }
+
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
+    override fun onDestroy() {
+        scope.cancel()
+        owners?.destroy()
+        owners = null
+        super.onDestroy()
+    }
+
+    private fun onStartTapped() {
+        if (opening) return
+        val graph = (application as? VoxLocalApp)?.appGraph ?: return
+        val dictation = graph.dictation ?: return
+        if (!graph.microphoneGranted()) {
+            PermissionNavigator.open(this)
+            return
+        }
+        val editor = currentInputEditorInfo
+        val secret = editor != null && InputSensitivity.isSecret(editor.inputType)
+        val connected = currentInputConnection != null
+        opening = true
+        scope.launch {
+            try {
+                val result = dictation.start(
+                    StartRequest(
+                        origin = SessionOrigin.VoiceIme,
+                        permissionGranted = true,
+                        secretField = secret,
+                        hasInputConnection = connected,
+                    ),
+                )
+                if (secret || result !is StartResult.Accepted) return@launch
+                val pending = dictation.pendingMic.value
+                if (pending == null || pending.origin != SessionOrigin.VoiceIme) return@launch
+                voiceSessionId = pending.sessionId
+                val opened = withContext(Dispatchers.Main) { openPanel(pending.sessionId) }
+                if (!opened) {
+                    voiceSessionId = null
+                    graph.recorder?.startFailed(pending.sessionId)
+                }
+            } finally {
+                opening = false
+            }
+        }
+    }
+
+    private fun openPanel(sessionId: String): Boolean {
+        val panel = Intent(this, VoiceInputActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            .putExtra(VoiceInputActivity.EXTRA_SESSION_ID, sessionId)
+        return try {
+            startActivity(panel)
+            true
+        } catch (security: SecurityException) {
+            false
+        } catch (rejected: RuntimeException) {
+            false
+        }
+    }
+}

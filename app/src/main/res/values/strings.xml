@@ -7,7 +7,10 @@
     <string name="onboarding_microphone">Dictation uses the microphone on this phone. Audio stays on the device. Home asks for permission when you tap Microphone.</string>
     <string name="onboarding_voice_input">Choose VoxLocal in the system voice-input settings. This app cannot select it for you.</string>
     <string name="action_voice_input_settings">Voice input settings</string>
-    <string name="onboarding_keyboard">A voice input method is a second step, for keyboards that do not call system voice input. It is not available yet.</string>
+    <string name="onboarding_keyboard">Enable VoxLocal in the keyboard settings, then switch to Voice input. Use that when the keyboard you type with does not call system voice input.</string>
+    <string name="action_keyboard_settings">Keyboard settings</string>
+    <string name="action_switch_input">Switch input method</string>
+    <string name="ime_subtype_voice">Voice input</string>
     <string name="onboarding_gboard">Gboard is expected not to use another app\'s voice recognition. That has not been checked on this phone.</string>
     <string name="action_continue">Continue</string>
 

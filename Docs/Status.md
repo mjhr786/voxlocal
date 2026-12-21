@@ -46,7 +46,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Actions passed on 21 December 2026. The arm64 library is 16 KB aligned. The phone loaded the library on 21 December 2026. Settings shows “Speech engine transcribe.cpp 0.6.0”. Whisper Small Q8_0 can be downloaded in the app. It is not approved. Speed is unmeasured. The milestone stays open. |
 | 7 | In-app recording produces a transcript on a phone | Done on 21 December 2026. Actions passed. Home showed one Wi-Fi transcript, and the owner then reported that in-app dictation works in airplane mode on the iQOO Neo 6. No new transcript text was pasted with that report, and no millisecond figure was given. Speed stays on Prompt 6. Untrimmed audio is what ships. Voice-activity detection is a follow-up. |
 | 8 | System voice-input paths return that transcript | Actions passed on 21 December 2026. A keyboard has not returned a transcript. The milestone stays open. |
-| 9 | Voice keyboard, clipboard fallback, setup instructions | Not started |
+| 9 | Voice keyboard, clipboard fallback, setup instructions | The voice input method is in the repo. It does not start the microphone service. The resumed panel does. A commit runs only on the connection delivered after that panel finishes. The notes-field check has not been run. The milestone stays open. Gboard wording stays expected. |
 | 10 | Privacy and lifecycle fixes | Not started |
 | 11 | CI reports and the device checklist filled with real results | Not started |
 | 12 | On-device polish language model, measured, or an ADR that rejects it | Not started |
@@ -114,6 +114,12 @@ The recognition metadata was checked against the platform contract this app comp
 
 - [ ] Text from this app has landed in another app from a non-Gboard voice button.
 - [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50827244224](https://github.com/mjhr786/voxlocal/actions/runs/50827244224), commit `eb34aeb`, on 21 December 2026. 132 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (16,240,425 bytes), `unit-test-results` (32,327 bytes), and `room-schema` (2,242 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. `tools/check_elf_alignment.sh` passed: every packaged `arm64-v8a` `LOAD` alignment was `0x4000`, `zipalign -c -P 16` passed, and `Java_app_voxlocal_engine_NativeBridge_nativeVersion` is exported.
+
+## Prompt 9
+
+`VoiceInputMethodService` is a voice-only input method. It has no key rows. The start tap can refuse a hidden field, then starts `VoiceInputActivity`. That resumed activity starts the microphone. The input method does not. After the transcript is stored, the panel finishes, and only then does the app wait up to 3000 ms for the input method to be shown again. `commitText` runs only on that later connection, and only when the field is not hidden. A hidden field, a rejected commit, or a missed show keeps the history row and offers copy. The wait is not armed before the panel finishes. Hiding the input method while the panel opens does not end the session. Onboarding can open keyboard settings. The Gboard sentence stays an expectation. History already offers copy. The phone check has not been run.
+
+- [ ] A notes field shows text from this voice input after the panel finishes and the input method is shown again.
 
 ## Whisper Small download
 
@@ -189,6 +195,6 @@ Command-line tools 15859902 deprecates `sdkmanager`. The install script uses `an
 
 ### Downloadable speech file before the phone measurement
 
-The implementation plan said not to add a non-fixture catalog row until a phone measurement was written down. The baseline says not to call the model approved until that measurement, and Prompt 7 says to ship the pinned file through the downloader. The owner required the download through the app before a phone test can exist. The row is downloadable and is not approved. Speed stays unmeasured. Milestone 7’s airplane check is met. Milestones 6 and 8 stay open.
+The implementation plan said not to add a non-fixture catalog row until a phone measurement was written down. The baseline says not to call the model approved until that measurement, and Prompt 7 says to ship the pinned file through the downloader. The owner required the download through the app before a phone test can exist. The row is downloadable and is not approved. Speed stays unmeasured. Milestone 7’s airplane check is met. Milestones 6 and 8 stay open. Milestone 9’s notes-field check has not been run.
 
 No other settled decision is challenged. iOS, Kotlin Multiplatform, an Accessibility Service, a cloud model, and a floating bubble stay out.

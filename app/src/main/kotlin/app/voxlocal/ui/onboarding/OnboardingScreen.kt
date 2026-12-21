@@ -33,6 +33,7 @@ fun OnboardingRoute(
     OnboardingScreen(
         onContinue = viewModel::finish,
         onVoiceSettings = { openVoiceInputSettings(context) },
+        onKeyboardSettings = { openInputMethodSettings(context) },
     )
 }
 
@@ -40,6 +41,7 @@ fun OnboardingRoute(
 fun OnboardingScreen(
     onContinue: () -> Unit,
     onVoiceSettings: () -> Unit = {},
+    onKeyboardSettings: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -80,6 +82,12 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_keyboard),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Button(
+                onClick = onKeyboardSettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.action_keyboard_settings))
+            }
             Text(
                 text = stringResource(R.string.onboarding_gboard),
                 style = MaterialTheme.typography.bodyLarge,
@@ -91,6 +99,16 @@ fun OnboardingScreen(
                 Text(text = stringResource(R.string.action_continue))
             }
         }
+    }
+}
+
+internal fun openInputMethodSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)
+    if (intent.resolveActivity(context.packageManager) == null) return
+    try {
+        context.startActivity(intent)
+    } catch (missing: ActivityNotFoundException) {
+        // This device has no keyboard settings page.
     }
 }
 

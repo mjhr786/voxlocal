@@ -25,6 +25,7 @@ import app.voxlocal.domain.session.ExternalDelivery
 import app.voxlocal.domain.session.FailReason
 import app.voxlocal.domain.session.NoExternalDelivery
 import app.voxlocal.domain.session.InsertionOutcome
+import app.voxlocal.domain.session.IME_RESHOW_DEADLINE_MS
 import app.voxlocal.domain.session.SessionOrigin
 import app.voxlocal.domain.session.StartRequest
 import app.voxlocal.domain.session.StartResult
@@ -37,6 +38,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -219,17 +221,82 @@ class InProcessDictationTest {
     }
 
     @Test
-    fun theVoiceInputMethodIsNotDeliveredYet() = runTest {
+    fun voiceInputCommitsOnlyTheConnectionDeliveredAfterThePanelFinishes() = runTest {
         val delivery = RecordingDelivery()
-        val harness = harness(this, delivery = delivery)
+        val armedDuringFinish = mutableListOf<Boolean>()
+        lateinit var dictation: InProcessDictation
+        val harness = harness(
+            scope = this,
+            delivery = delivery,
+            finishPanel = { sessionId -> armedDuringFinish += dictation.imeWaitArmed(sessionId) },
+        )
+        dictation = harness.dictation
+        val preStart = FakeCommitter()
+        val postFinish = FakeCommitter()
         val id = harness.startRecording(granted(SessionOrigin.VoiceIme))
+        harness.dictation.onImeConnection(id, secretField = false, preStart)
+        harness.dictation.onImeWindowHidden()
         harness.dictation.stop()
         harness.dictation.captureClosed(id, 1_000, CloseReason.UserStop)
-        testScheduler.advanceUntilIdle()
+        drainReady()
+        assertEquals(listOf(false), armedDuringFinish)
+        assertTrue(harness.dictation.imeWaitArmed(id))
+        assertEquals(HomePhase.Inserting, harness.dictation.state.value.phase)
+        assertEquals(0, preStart.commits)
+        harness.dictation.onImeWindowHidden()
+        assertEquals(HomePhase.Inserting, harness.dictation.state.value.phase)
+        harness.dictation.onImeConnection(id, secretField = false, postFinish)
+        assertEquals(1, postFinish.commits)
+        assertEquals("hello world", postFinish.text)
+        assertEquals(0, preStart.commits)
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(InsertionOutcome.Committed, harness.history.rows.single().insertionOutcome)
+        assertTrue(delivery.transcripts.isEmpty())
+        testScheduler.advanceTimeBy(IME_RESHOW_DEADLINE_MS)
+        testScheduler.runCurrent()
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(1, postFinish.commits)
+    }
+
+    @Test
+    fun aSecretFieldAfterThePanelFinishesDoesNotCommit() = runTest {
+        val harness = harness(this)
+        val postFinish = FakeCommitter()
+        val id = prepareVoiceInsert(harness)
+        harness.dictation.onImeConnection(id, secretField = true, postFinish)
+        assertEquals(0, postFinish.commits)
         assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
         assertEquals(InsertionOutcome.CopyOffered, harness.history.rows.single().insertionOutcome)
-        assertTrue(delivery.transcripts.isEmpty())
-        assertTrue(delivery.opened.isEmpty())
+        assertEquals(StartResult.Accepted, harness.dictation.start(granted(SessionOrigin.VoiceIme)))
+    }
+
+    @Test
+    fun aRejectedCommitKeepsTheRowForCopy() = runTest {
+        val harness = harness(this)
+        val rejected = FakeCommitter(result = CommitResult.NoConnection)
+        val id = prepareVoiceInsert(harness)
+        harness.dictation.onImeConnection(id, secretField = false, rejected)
+        assertEquals(1, rejected.commits)
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(InsertionOutcome.CopyOffered, harness.history.rows.single().insertionOutcome)
+        assertEquals(StartResult.Accepted, harness.dictation.start(granted(SessionOrigin.VoiceIme)))
+    }
+
+    @Test
+    fun aMissedInputMethodShowEndsTheWaitAndAllowsAnotherStart() = runTest {
+        val harness = harness(this)
+        val committer = FakeCommitter()
+        val id = prepareVoiceInsert(harness)
+        testScheduler.advanceTimeBy(IME_RESHOW_DEADLINE_MS - 1)
+        testScheduler.runCurrent()
+        assertEquals(HomePhase.Inserting, harness.dictation.state.value.phase)
+        testScheduler.advanceTimeBy(1)
+        testScheduler.runCurrent()
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(InsertionOutcome.CopyOffered, harness.history.rows.single().insertionOutcome)
+        harness.dictation.onImeConnection(id, secretField = false, committer)
+        assertEquals(0, committer.commits)
+        assertEquals(StartResult.Accepted, harness.dictation.start(granted(SessionOrigin.VoiceIme)))
     }
 
     private fun harness(
@@ -240,6 +307,7 @@ class InProcessDictationTest {
         polishThrows: Boolean = false,
         gate: InferenceGate = IdleInference,
         delivery: ExternalDelivery = NoExternalDelivery,
+        finishPanel: (String) -> Unit = {},
     ): Harness {
         val engine = FakeEngine(resident, result)
         val settings = FakeSettingsRepository(Settings.Default.copy(trailingSpace = trailingSpace))
@@ -263,6 +331,7 @@ class InProcessDictationTest {
             clipboard = clipboard,
             scope = scope,
             external = delivery,
+            finishVoicePanel = finishPanel,
         )
         return Harness(dictation, engine, history, pcm, clipboard)
     }
@@ -273,6 +342,19 @@ class InProcessDictationTest {
         dictation.micReady(id, 16_000)
         pcm.append(id, byteArrayOf(0xE8.toByte(), 0x03))
         return id
+    }
+
+    private suspend fun TestScope.prepareVoiceInsert(harness: Harness): String {
+        val id = harness.startRecording(granted(SessionOrigin.VoiceIme))
+        harness.dictation.stop()
+        harness.dictation.captureClosed(id, 1_000, CloseReason.UserStop)
+        drainReady()
+        assertEquals(HomePhase.Inserting, harness.dictation.state.value.phase)
+        return id
+    }
+
+    private fun TestScope.drainReady() {
+        repeat(8) { testScheduler.runCurrent() }
     }
 }
 
@@ -447,5 +529,18 @@ private class FlagGate(private val idle: Boolean) : InferenceGate {
 private class ThrowingPolish : TextPolish {
     override suspend fun polish(transcript: String): PolishResult {
         throw IllegalStateException("polish")
+    }
+}
+
+private class FakeCommitter(
+    private val result: CommitResult = CommitResult.Ok,
+) : TextCommitter {
+    var commits: Int = 0
+    var text: String = ""
+
+    override fun commit(text: String): CommitResult {
+        commits += 1
+        this.text = text
+        return result
     }
 }

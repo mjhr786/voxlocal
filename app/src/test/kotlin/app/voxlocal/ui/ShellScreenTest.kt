@@ -51,11 +51,13 @@ class ShellScreenTest {
     fun onboardingShowsTheNameTaglineAndTheUncheckedGboardExpectation() {
         var continued = false
         var openedSettings = false
+        var openedKeyboard = false
         compose.setContent {
             VoxLocalTheme {
                 OnboardingScreen(
                     onContinue = { continued = true },
                     onVoiceSettings = { openedSettings = true },
+                    onKeyboardSettings = { openedKeyboard = true },
                 )
             }
         }
@@ -70,6 +72,11 @@ class ShellScreenTest {
         compose.onNodeWithText("Choose VoxLocal in the system voice-input settings. This app cannot select it for you.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Voice input settings").performScrollTo().performClick()
         assertTrue(openedSettings)
+        compose.onNodeWithText(
+            "Enable VoxLocal in the keyboard settings, then switch to Voice input. Use that when the keyboard you type with does not call system voice input.",
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Keyboard settings").performScrollTo().performClick()
+        assertTrue(openedKeyboard)
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         assertTrue(continued)
     }

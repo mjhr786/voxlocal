@@ -224,6 +224,42 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun voiceInputMethodDoesNotOpenTheMicrophoneOrReadTheField() {
+        val main = sourceRoot().resolve("main")
+        val service = main.resolve("kotlin/app/voxlocal/speech/VoiceInputMethodService.kt").readText()
+        assertFalse(service.contains("startForegroundService"))
+        assertFalse(service.contains("RecorderService"))
+        assertFalse(service.contains("AudioRecord"))
+        assertFalse(service.contains("requestPermissions"))
+        assertFalse(service.contains("switchToLastInputMethod"))
+        assertFalse(service.contains("getTextBeforeCursor"))
+        assertFalse(service.contains("getExtractedText"))
+        assertFalse(service.contains("getSelectedText"))
+        assertTrue(service.contains("FLAG_ACTIVITY_NEW_TASK"))
+        val panel = main.resolve("kotlin/app/voxlocal/speech/VoiceImePanel.kt").readText()
+        assertTrue(panel.contains("showInputMethodPicker"))
+        assertFalse(panel.contains("getTextBeforeCursor"))
+        assertFalse(panel.contains("commitText"))
+
+        val committer = main.resolve("kotlin/app/voxlocal/speech/InputConnectionCommitter.kt").readText()
+        assertTrue(committer.contains("commitText"))
+        assertFalse(committer.contains("getTextBeforeCursor"))
+        assertFalse(committer.contains("getExtractedText"))
+        assertFalse(committer.contains("getSelectedText"))
+
+        val manifest = main.resolve("AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.BIND_INPUT_METHOD"))
+        assertTrue(manifest.contains("android.view.InputMethod"))
+        assertTrue(manifest.contains(".speech.VoiceInputMethodService"))
+
+        val meta = main.resolve("res/xml/voice_input_method.xml").readText()
+        assertTrue(meta.contains("<input-method"))
+        assertTrue(meta.contains("android:supportsSwitchingToNextInputMethod=\"true\""))
+        assertTrue(meta.contains("android:imeSubtypeMode=\"voice\""))
+        assertTrue(meta.contains("android:settingsActivity=\"app.voxlocal.MainActivity\""))
+    }
+
+    @Test
     fun userFacingSourcesDoNotNameHandy() {
         val bannedPhrases = listOf(
             "Handy",

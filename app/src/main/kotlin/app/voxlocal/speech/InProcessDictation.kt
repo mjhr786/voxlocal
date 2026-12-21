@@ -42,6 +42,7 @@ import app.voxlocal.domain.session.FailReason
 import app.voxlocal.domain.session.Failed
 import app.voxlocal.domain.session.FocusLost
 import app.voxlocal.domain.session.Idle
+import app.voxlocal.domain.session.ImeReshowDeadlineElapsed
 import app.voxlocal.domain.session.Insert
 import app.voxlocal.domain.session.Inserting
 import app.voxlocal.domain.session.MicReady
@@ -140,7 +141,8 @@ class InProcessDictation(
     private val clipboard: TranscriptClipboard,
     private val scope: CoroutineScope,
     private val external: ExternalDelivery = NoExternalDelivery,
-) : DictationCoordinator, RecorderHost {
+    private val finishVoicePanel: (String) -> Unit = {},
+) : DictationCoordinator, RecorderHost, VoiceImeSink {
     private val mutex = Mutex()
     private val snapshot = MutableStateFlow(DictationState.Idle)
     private val mic = MutableStateFlow<PendingMic?>(null)
@@ -159,6 +161,7 @@ class InProcessDictation(
     @Volatile private var callerCancel = false
     private val ticks = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var ticker: Job? = null
+    private val voiceInsertion = ImeInsertion(scope, ::resolveVoiceInsert)
 
     override val state: StateFlow<DictationState> = snapshot
     override val pendingMic: StateFlow<PendingMic?> = mic
@@ -216,6 +219,16 @@ class InProcessDictation(
     override fun acknowledgePermission() {
         permission.value = false
     }
+
+    override suspend fun onImeConnection(sessionId: String, secretField: Boolean, committer: TextCommitter) {
+        voiceInsertion.onConnection(sessionId, secretField, committer)
+    }
+
+    override fun onImeWindowHidden() {
+        voiceInsertion.onWindowHidden()
+    }
+
+    internal fun imeWaitArmed(sessionId: String): Boolean = voiceInsertion.isArmed(sessionId)
 
     override fun expectsMic(sessionId: String): Boolean {
         val current = session
@@ -505,12 +518,16 @@ class InProcessDictation(
 
     private suspend fun deliver(effect: Insert) {
         val inserting = mutex.withLock { session as? Inserting } ?: return
-        val ok = when (effect.origin) {
-            SessionOrigin.InApp -> true
-            SessionOrigin.VoiceIme -> false
-            SessionOrigin.RecognitionService,
-            SessionOrigin.RecognizeSpeechActivity,
-            -> external.onTranscript(effect.origin, inserting.sessionId, effect.deliveredText)
+        if (effect.origin == SessionOrigin.VoiceIme) {
+            voiceInsertion.deliver(inserting.sessionId, effect.deliveredText) {
+                finishVoicePanel(inserting.sessionId)
+            }
+            return
+        }
+        val ok = if (effect.origin == SessionOrigin.InApp) {
+            true
+        } else {
+            external.onTranscript(effect.origin, inserting.sessionId, effect.deliveredText)
         }
         if (ok && effect.origin != SessionOrigin.InApp) {
             try {
@@ -522,6 +539,25 @@ class InProcessDictation(
             }
         }
         apply(if (ok) DeliverySucceeded else DeliveryFailed)
+    }
+
+    private suspend fun resolveVoiceInsert(sessionId: String, committed: Boolean, deadline: Boolean) {
+        val inserting = mutex.withLock { session as? Inserting } ?: return
+        if (inserting.sessionId != sessionId) return
+        if (committed) {
+            try {
+                history.updateOutcome(HistoryId(inserting.entryId), successOutcome(inserting.origin))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                AppLog.event(LogCode.HistoryWriteFailed, mapOf("state" to "Failed"))
+            }
+            apply(DeliverySucceeded)
+        } else if (deadline) {
+            apply(ImeReshowDeadlineElapsed)
+        } else {
+            apply(DeliveryFailed)
+        }
     }
 
     private suspend fun shouldDrop(): Boolean = mutex.withLock {

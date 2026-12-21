@@ -44,6 +44,7 @@ class VoiceInputActivity : ComponentActivity() {
     private var stopped = false
     private var launching = false
     private var startedSession: String? = null
+    private var startedOrigin: SessionOrigin? = null
     private var terminalWatch: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,6 +55,7 @@ class VoiceInputActivity : ComponentActivity() {
             finish()
             return
         }
+        VoicePanels.attach(this)
         setContent {
             MaterialTheme {
                 val state by dictation.state.collectAsStateWithLifecycle()
@@ -86,6 +88,17 @@ class VoiceInputActivity : ComponentActivity() {
     override fun onStop() {
         stopped = true
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        VoicePanels.detach(this)
+        super.onDestroy()
+    }
+
+    internal fun finishVoiceSession(sessionId: String) {
+        if (startedSession == sessionId && startedOrigin == SessionOrigin.VoiceIme && !isFinishing) {
+            finish()
+        }
     }
 
     private fun maybeStart() {
@@ -161,6 +174,7 @@ class VoiceInputActivity : ComponentActivity() {
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         if (startedSession == pending.sessionId) return
         startedSession = pending.sessionId
+        startedOrigin = pending.origin
         val graph = (application as? VoxLocalApp)?.appGraph ?: return
         val intent = Intent(this, RecorderService::class.java)
             .putExtra(RecorderService.EXTRA_SESSION_ID, pending.sessionId)
