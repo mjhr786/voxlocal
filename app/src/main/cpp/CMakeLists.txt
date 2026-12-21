@@ -22,6 +22,13 @@ endif()
 
 include(ExternalProject)
 
+# CMake 3.22, which AGP installs, has no DOWNLOAD_EXTRACT_TIMESTAMP keyword.
+# Passing it there is appended to URL_HASH and configure fails.
+set(TRANSCRIBE_DOWNLOAD_TIMESTAMP "")
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+    set(TRANSCRIBE_DOWNLOAD_TIMESTAMP DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+endif()
+
 set(TRANSCRIBE_SOURCE "${CMAKE_BINARY_DIR}/transcribe-src")
 set(TRANSCRIBE_BUILD "${CMAKE_BINARY_DIR}/transcribe-build")
 set(TRANSCRIBE_PREFIX "${CMAKE_BINARY_DIR}/transcribe-prefix")
@@ -33,7 +40,7 @@ set(GGML_BASE_ARCHIVE "${TRANSCRIBE_PREFIX}/lib/libggml-base.a")
 ExternalProject_Add(transcribe_ep
     URL "https://github.com/handy-computer/transcribe.cpp/archive/${TRANSCRIBE_COMMIT}.tar.gz"
     URL_HASH "SHA256=${TRANSCRIBE_SHA256}"
-    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    ${TRANSCRIBE_DOWNLOAD_TIMESTAMP}
     SOURCE_DIR "${TRANSCRIBE_SOURCE}"
     BINARY_DIR "${TRANSCRIBE_BUILD}"
     UPDATE_COMMAND ""
