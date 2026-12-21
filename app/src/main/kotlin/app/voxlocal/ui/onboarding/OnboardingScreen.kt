@@ -1,6 +1,6 @@
 package app.voxlocal.ui.onboarding
 
-import android.app.ActivityNotFoundException
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
