@@ -34,8 +34,10 @@ fun SettingsRoute(
     viewModel: SettingsViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val engineVersion by viewModel.engineLabel.collectAsStateWithLifecycle()
     SettingsScreen(
         state = state,
+        engineVersion = engineVersion,
         onTrailingSpace = viewModel::setTrailingSpace,
         onDurationCap = viewModel::setDurationCapSeconds,
     )
@@ -44,6 +46,7 @@ fun SettingsRoute(
 @Composable
 fun SettingsScreen(
     state: Settings,
+    engineVersion: String?,
     onTrailingSpace: (Boolean) -> Unit,
     onDurationCap: (Int) -> Unit,
 ) {
@@ -122,6 +125,14 @@ fun SettingsScreen(
         )
         Text(
             text = stringResource(R.string.tagline),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            text = if (engineVersion.isNullOrEmpty()) {
+                stringResource(R.string.settings_engine_unloaded)
+            } else {
+                stringResource(R.string.settings_engine_loaded, engineVersion)
+            },
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(

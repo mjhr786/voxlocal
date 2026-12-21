@@ -16,13 +16,17 @@ import app.voxlocal.data.files.NoBackupModelFileStore
 import app.voxlocal.data.settings.DataStoreSettingsRepository
 import app.voxlocal.data.settings.settingsDataStore
 import app.voxlocal.domain.download.DownloadCoordinator
-import app.voxlocal.domain.model.IdleInference
+import app.voxlocal.domain.engine.SpeechRecognitionEngine
 import app.voxlocal.domain.model.ModelCatalog
 import app.voxlocal.domain.model.SystemEpochClock
 import app.voxlocal.domain.settings.SettingsRepository
+import app.voxlocal.engine.TranscribeCppEngine
+import app.voxlocal.engine.UnavailableSpeechEngine
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
- * Constructor wiring only. The speech engine is not bound until the spike.
+ * Constructor wiring. Tests keep the unavailable engine unless they pass one.
  * The production client rejects any request that is not https.
  */
 class AppGraph(
@@ -30,28 +34,55 @@ class AppGraph(
     val catalog: ModelCatalog,
     val models: DownloadCoordinator,
     val downloads: DownloadRuntime? = null,
+    val engine: SpeechRecognitionEngine = UnavailableSpeechEngine(),
 ) {
+    private val engineLabelState = MutableStateFlow<String?>(null)
+    val engineLabel: StateFlow<String?> = engineLabelState
+
+    /** Reads the native version. Call it off the main thread. A missing library stays null. */
+    fun publishEngineVersion() {
+        val version = engine.libraryVersion()
+        engineLabelState.value = version
+        if (version != null) {
+            AppLog.event(LogCode.EngineLibraryLoaded, mapOf("engineVersion" to version))
+        } else if (engine !is UnavailableSpeechEngine) {
+            AppLog.event(LogCode.EngineLibraryFailed, mapOf("state" to "Unavailable"))
+        }
+    }
+
     companion object {
         fun from(context: Context): AppGraph {
             val settings = DataStoreSettingsRepository(context.settingsDataStore)
             val database = AppDatabase.create(context)
+            val jobs = RoomModelRepository(database)
             val root = context.noBackupFilesDir
             val files = ManagedModelFiles(root)
-            val coordinator = RoomDownloadCoordinator(
+            val store = NoBackupModelFileStore(root)
+            val engine = TranscribeCppEngine()
+            val residency = SpeechResidency(
+                jobs = jobs,
                 catalog = FixtureCatalog,
-                jobs = RoomModelRepository(database),
-                files = NoBackupModelFileStore(root),
-                settings = settings,
-                gate = IdleInference,
-                clock = SystemEpochClock,
-                resume = WorkManagerResume(context),
-                sweepAudio = { sweepTemporaryAudio(context.cacheDir) },
+                absoluteFinal = store::absoluteFinal,
+                engine = engine,
+            )
+            val coordinator = ResidentDownloadCoordinator(
+                inner = RoomDownloadCoordinator(
+                    catalog = FixtureCatalog,
+                    jobs = jobs,
+                    files = store,
+                    settings = settings,
+                    gate = engine,
+                    clock = SystemEpochClock,
+                    resume = WorkManagerResume(context),
+                    sweepAudio = { sweepTemporaryAudio(context.cacheDir) },
+                ),
+                residency = residency,
             )
             val runtime = DownloadRuntime(
                 coordinator = coordinator,
                 executor = DownloadExecutor(
                     catalog = FixtureCatalog,
-                    jobs = RoomModelRepository(database),
+                    jobs = jobs,
                     files = files,
                     transport = OkHttpDownloadClient(createProductionClient(BuildConfig.VERSION_NAME)),
                     clock = SystemEpochClock,
@@ -64,6 +95,7 @@ class AppGraph(
                 catalog = FixtureCatalog,
                 models = coordinator,
                 downloads = runtime,
+                engine = engine,
             )
         }
     }

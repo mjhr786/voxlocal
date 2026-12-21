@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       ANDROID_HOME: ${{ github.workspace }}/.android-sdk
       ANDROID_SDK_ROOT: ${{ github.workspace }}/.android-sdk
@@ -39,6 +39,9 @@ jobs:
 
       - name: Assemble debug APK and run unit tests
         run: ./gradlew :app:assembleDebug :app:testDebugUnitTest --stacktrace
+
+      - name: Check 16 KB ELF alignment
+        run: bash tools/check_elf_alignment.sh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload debug APK
         if: always()

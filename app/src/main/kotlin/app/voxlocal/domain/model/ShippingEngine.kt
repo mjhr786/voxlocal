@@ -1,6 +1,6 @@
 package app.voxlocal.domain.model
 
-/** The engine a file must match before it can become active. The spike has not replaced this. */
+/** The engine a file must match before it can become active. Production binds TranscribeCppEngine. */
 object ShippingEngine {
     const val ID = "transcribe.cpp"
     val FORMAT = ModelFormat.Gguf

@@ -12,6 +12,10 @@ enum class LogCode(val level: LogLevel) {
     SettingsWriteFailed(LogLevel.Warn),
     DownloadTransition(LogLevel.Info),
     DownloadStopped(LogLevel.Warn),
+    EngineLibraryLoaded(LogLevel.Info),
+    EngineLibraryFailed(LogLevel.Warn),
+    EngineLoaded(LogLevel.Info),
+    EngineLoadFailed(LogLevel.Warn),
 }
 
 /**

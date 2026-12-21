@@ -401,6 +401,8 @@ private class MemoryFiles : ModelFileStore {
     override fun deletePartial(modelId: ModelId) {
         deleted += "partial:${modelId.value}"
     }
+
+    override fun absoluteFinal(modelId: ModelId): String? = null
 }
 
 private fun speech(

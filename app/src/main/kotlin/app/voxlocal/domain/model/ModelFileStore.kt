@@ -19,6 +19,9 @@ interface ModelFileStore {
 
     /** Removes the incoming partial only. A verified final file stays. */
     fun deletePartial(modelId: ModelId)
+
+    /** Canonical path of the managed final file, or null when that file is absent. */
+    fun absoluteFinal(modelId: ModelId): String?
 }
 
 object ModelPaths {

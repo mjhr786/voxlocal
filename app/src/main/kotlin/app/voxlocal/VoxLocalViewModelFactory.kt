@@ -22,7 +22,10 @@ class VoxLocalViewModelFactory(
             ModelsViewModel::class.java -> ModelsViewModel(graph.catalog)
             ModelDetailViewModel::class.java -> ModelDetailViewModel(graph.catalog)
             HistoryViewModel::class.java -> HistoryViewModel()
-            SettingsViewModel::class.java -> SettingsViewModel(graph.settingsRepository)
+            SettingsViewModel::class.java -> SettingsViewModel(
+                graph.settingsRepository,
+                graph.engineLabel,
+            )
             else -> throw IllegalArgumentException("No view model for ${modelClass.name}")
         }
         return model as T

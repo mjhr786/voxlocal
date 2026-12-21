@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Fails when a packaged arm64-v8a LOAD segment is aligned below 16 KB,
+# when another ABI is present, or when the speech JNI symbol is missing.
+# zipalign -P 16 runs only when the pinned build-tools binary accepts -P.
+set -euo pipefail
+
+if [[ $# -ne 1 ]]; then
+    echo "usage: $0 <apk>" >&2
+    exit 2
+fi
+
+apk="$1"
+if [[ ! -f "${apk}" ]]; then
+    echo "APK not found: ${apk}" >&2
+    exit 2
+fi
+
+: "${ANDROID_HOME:?ANDROID_HOME is required}"
+prebuilt="${ANDROID_HOME}/ndk/30.0.16248370/toolchains/llvm/prebuilt/linux-x86_64/bin"
+readelf="${prebuilt}/llvm-readelf"
+nm="${prebuilt}/llvm-nm"
+if [[ ! -x "${readelf}" || ! -x "${nm}" ]]; then
+    echo "Pinned llvm tools are missing under ${prebuilt}" >&2
+    exit 2
+fi
+
+work="$(mktemp -d)"
+trap 'rm -rf "${work}"' EXIT
+unzip -q "${apk}" -d "${work}"
+
+lib_root="${work}/lib"
+if [[ ! -d "${lib_root}" ]]; then
+    echo "APK has no lib directory" >&2
+    exit 1
+fi
+
+shopt -s nullglob
+abis=("${lib_root}"/*)
+if [[ ${#abis[@]} -ne 1 || "$(basename "${abis[0]}")" != "arm64-v8a" ]]; then
+    echo "Expected only lib/arm64-v8a. Found: ${abis[*]}" >&2
+    exit 1
+fi
+
+sos=("${lib_root}/arm64-v8a/"*.so)
+if [[ ${#sos[@]} -eq 0 ]]; then
+    echo "No arm64-v8a libraries" >&2
+    exit 1
+fi
+
+speech=""
+for so in "${sos[@]}"; do
+    name="$(basename "${so}")"
+    echo "Checking ${name}"
+    if [[ "${name}" == "libvoxlocal_speech.so" ]]; then
+        speech="${so}"
+    fi
+    mapfile -t aligns < <("${readelf}" -l -W "${so}" | awk '/LOAD/ { print $NF }')
+    if [[ ${#aligns[@]} -eq 0 ]]; then
+        echo "No LOAD segments in ${name}" >&2
+        "${readelf}" -l -W "${so}" >&2
+        exit 1
+    fi
+    for align in "${aligns[@]}"; do
+        if [[ ! "${align}" =~ ^0x[0-9a-fA-F]+$ ]]; then
+            echo "Unparsed LOAD alignment '${align}' in ${name}" >&2
+            "${readelf}" -l -W "${so}" >&2
+            exit 1
+        fi
+        value=$((align))
+        if (( value < 0x4000 )); then
+            echo "${name} LOAD align ${align} is below 0x4000" >&2
+            exit 1
+        fi
+        echo "  LOAD ${align}"
+    done
+done
+
+if [[ -z "${speech}" ]]; then
+    echo "libvoxlocal_speech.so is not in the APK" >&2
+    exit 1
+fi
+
+symbol="Java_app_voxlocal_engine_NativeBridge_nativeVersion"
+if ! "${nm}" -D "${speech}" | grep -q " ${symbol}$"; then
+    echo "Missing dynamic symbol ${symbol}" >&2
+    "${nm}" -D "${speech}" >&2 || true
+    exit 1
+fi
+echo "Symbol ${symbol} is exported"
+
+zipalign="${ANDROID_HOME}/build-tools/36.0.0/zipalign"
+if [[ -x "${zipalign}" ]]; then
+    help="$("${zipalign}" -h 2>&1 || true)"
+    if [[ "${help}" == *"-P"* ]]; then
+        "${zipalign}" -c -P 16 4 "${apk}"
+        echo "zipalign -P 16 passed"
+    else
+        echo "zipalign -P is not available on build-tools 36.0.0. ELF alignment was checked."
+    fi
+else
+    echo "zipalign is missing. ELF alignment was checked."
+fi
+
+echo "16 KB alignment passed"

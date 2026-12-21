@@ -113,6 +113,7 @@ class ViewModelStateTest {
         assertEquals(60, repository.current().durationCapSeconds)
         assertTrue(settings.state.value.trailingSpace)
         assertEquals(60, settings.state.value.durationCapSeconds)
+        assertNull(settings.engineLabel.value)
     }
 
     @Test

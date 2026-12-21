@@ -40,6 +40,7 @@ class ArchitectureBoundaryTest {
             assertFalse(text.contains("RecorderService"))
             assertFalse(text.contains("AudioRecord"))
             assertFalse(text.contains("app.voxlocal.speech"))
+            assertFalse(file.path, text.contains("import app.voxlocal.engine"))
         }
     }
 

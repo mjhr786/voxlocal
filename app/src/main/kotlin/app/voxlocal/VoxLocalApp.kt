@@ -17,6 +17,8 @@ class VoxLocalApp : Application() {
         super.onCreate()
         appGraph = AppGraph.from(this)
         appScope.launch {
+            // Library load and Room repair stay off the main thread.
+            appGraph.publishEngineVersion()
             appGraph.models.reconcileOnStartup()
         }
     }

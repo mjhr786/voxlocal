@@ -1,0 +1,98 @@
+cmake_minimum_required(VERSION 3.22.1)
+project(voxlocal_speech)
+
+# transcribe.cpp 0.6.0, commit fcdf11ce393741db1bf7a84c9d3b6d74c6684866.
+# CPU only. armv8-a keeps the binary free of i8mm and SVE. No model file is fetched.
+set(TRANSCRIBE_COMMIT "fcdf11ce393741db1bf7a84c9d3b6d74c6684866")
+set(TRANSCRIBE_SHA256 "2549f11a50447b95db742844b0c1f7c9eb4a9fa9408aa23ff800e34aa7a1a8a2")
+
+if(NOT CMAKE_TOOLCHAIN_FILE)
+    message(FATAL_ERROR "The speech library requires the Android NDK toolchain")
+endif()
+if(NOT ANDROID_ABI)
+    message(FATAL_ERROR "ANDROID_ABI is required")
+endif()
+if(NOT ANDROID_PLATFORM)
+    if(ANDROID_NATIVE_API_LEVEL)
+        set(ANDROID_PLATFORM "android-${ANDROID_NATIVE_API_LEVEL}")
+    else()
+        message(FATAL_ERROR "ANDROID_PLATFORM is required")
+    endif()
+endif()
+
+include(ExternalProject)
+
+set(TRANSCRIBE_SOURCE "${CMAKE_BINARY_DIR}/transcribe-src")
+set(TRANSCRIBE_BUILD "${CMAKE_BINARY_DIR}/transcribe-build")
+set(TRANSCRIBE_PREFIX "${CMAKE_BINARY_DIR}/transcribe-prefix")
+set(TRANSCRIBE_ARCHIVE "${TRANSCRIBE_PREFIX}/lib/libtranscribe.a")
+set(GGML_ARCHIVE "${TRANSCRIBE_PREFIX}/lib/libggml.a")
+set(GGML_CPU_ARCHIVE "${TRANSCRIBE_PREFIX}/lib/libggml-cpu.a")
+set(GGML_BASE_ARCHIVE "${TRANSCRIBE_PREFIX}/lib/libggml-base.a")
+
+ExternalProject_Add(transcribe_ep
+    URL "https://github.com/handy-computer/transcribe.cpp/archive/${TRANSCRIBE_COMMIT}.tar.gz"
+    URL_HASH "SHA256=${TRANSCRIBE_SHA256}"
+    DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    SOURCE_DIR "${TRANSCRIBE_SOURCE}"
+    BINARY_DIR "${TRANSCRIBE_BUILD}"
+    UPDATE_COMMAND ""
+    CMAKE_ARGS
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DANDROID_ABI=${ANDROID_ABI}
+        -DANDROID_PLATFORM=${ANDROID_PLATFORM}
+        -DANDROID_STL=c++_static
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        -DBUILD_SHARED_LIBS=OFF
+        -DTRANSCRIBE_BUILD_SHARED=OFF
+        -DTRANSCRIBE_BUILD_TESTS=OFF
+        -DTRANSCRIBE_BUILD_EXAMPLES=OFF
+        -DTRANSCRIBE_BUILD_TOOLS=OFF
+        -DTRANSCRIBE_BUILD_REAL_MODEL_TESTS=OFF
+        -DTRANSCRIBE_INSTALL=OFF
+        -DTRANSCRIBE_USE_OPENMP=OFF
+        -DTRANSCRIBE_USE_SYSTEM_BLAS=OFF
+        -DTRANSCRIBE_METAL=OFF
+        -DTRANSCRIBE_VULKAN=OFF
+        -DTRANSCRIBE_CUDA=OFF
+        -DTRANSCRIBE_HIP=OFF
+        -DGGML_NATIVE=OFF
+        -DGGML_OPENMP=OFF
+        -DGGML_BACKEND_DL=OFF
+        -DGGML_CPU_ARM_ARCH=armv8-a
+    BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target transcribe
+    INSTALL_COMMAND ${CMAKE_COMMAND}
+        -DBUILD_DIR=${TRANSCRIBE_BUILD}
+        -DSOURCE_DIR=${TRANSCRIBE_SOURCE}
+        -DPREFIX=${TRANSCRIBE_PREFIX}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/install_transcribe.cmake
+    BUILD_BYPRODUCTS
+        "${TRANSCRIBE_ARCHIVE}"
+        "${GGML_ARCHIVE}"
+        "${GGML_CPU_ARCHIVE}"
+        "${GGML_BASE_ARCHIVE}"
+)
+
+add_library(voxlocal_speech SHARED voxlocal_speech.cpp)
+add_dependencies(voxlocal_speech transcribe_ep)
+target_include_directories(voxlocal_speech PRIVATE "${TRANSCRIBE_PREFIX}/include")
+target_compile_features(voxlocal_speech PRIVATE cxx_std_17)
+
+find_library(LOG_LIB log REQUIRED)
+target_link_libraries(voxlocal_speech PRIVATE
+    -Wl,--whole-archive "${TRANSCRIBE_ARCHIVE}" -Wl,--no-whole-archive
+    -Wl,--start-group
+    "${GGML_ARCHIVE}"
+    "${GGML_CPU_ARCHIVE}"
+    "${GGML_BASE_ARCHIVE}"
+    -Wl,--end-group
+    ${LOG_LIB}
+    dl
+    m
+    atomic
+)
+target_link_options(voxlocal_speech PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--no-undefined")
+set_target_properties(voxlocal_speech PROPERTIES
+    LINK_DEPENDS "${TRANSCRIBE_ARCHIVE};${GGML_ARCHIVE};${GGML_CPU_ARCHIVE};${GGML_BASE_ARCHIVE}"
+)

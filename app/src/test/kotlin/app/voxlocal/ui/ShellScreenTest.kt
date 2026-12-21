@@ -236,6 +236,7 @@ class ShellScreenTest {
 
         compose.onNodeWithText("Settings").performClick()
         compose.onNodeWithText("Voice AI. Completely on-device.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Speech engine is not loaded.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("60 seconds").performScrollTo().assertIsDisplayed()
         compose.onAllNodes(switchRole()).assertCountEquals(1)
         compose.onNodeWithText("Add a trailing space").performScrollTo().performClick()
