@@ -41,7 +41,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
-| 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed. One speech fixture, Room schema version 1, and startup repair. This update is not installed on the phone yet. |
+| 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Models and Model detail screenshots match the speech fixture. |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
 | 7 | In-app recording produces a transcript on a phone | Not started |
@@ -78,6 +78,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 
 - [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, on 21 December 2026. 55 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,139,924 bytes), `unit-test-results` (20,320 bytes), and `room-schema` (1,126 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. Run [50788011930](https://github.com/mjhr786/voxlocal/actions/runs/50788011930) on `eed5eab` failed `:app:compileDebugKotlin`. Run [50788729696](https://github.com/mjhr786/voxlocal/actions/runs/50788729696) on `26cb8ca` failed `navigationReachesEveryScreen`.
 - [x] That run covers legal and illegal transitions, one active speech model, an incompatible abi, deletion of the active row, deletion while the gate is busy, a fixture that cannot be queued or activated, and startup repair. `navigationReachesEveryScreen` passed.
+- [x] The owner installed the updated debug APK on the iQOO Neo 6 on 21 December 2026. Two screenshots at 5:08 show Models and Model detail, with Models selected in the bar. Models shows Speech, “Fixture ASR (not a real model)”, “Fixture — not a real model”, “Downloads are not available yet.”, “Transcription is not available yet.”, Language model, “The language model is not available yet.”, and Model detail. Model detail shows the same fixture name and banner, the same two unavailable lines, Size “32 bytes”, License “fixture”, Language “en”, and Memory “Not a real model.”, with Back in the top bar. No Download button, Transcribe button, or polish switch is on either screen. Home, History, and Settings are not in these screenshots. Onboarding is not in these screenshots. The phone identity stays Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB.
 
 The manifest still has no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine is not bound. Startup repair does not enqueue a transfer. A dead transfer is already `Paused` with `ProcessDeath` when the downloader arrives, so that milestone resumes those rows. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
 
@@ -85,7 +86,7 @@ The manifest still has no `INTERNET` permission and no `RECORD_AUDIO` permission
 
 A green compile does not check these. A row is passed only with a date and, where the check is on a phone, the phone’s identity.
 
-- [x] 1. A phone can install the debug or release APK. Passed 21 December 2026 on the iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB. The first debug APK opened to VoxLocal and the tagline. A later screenshot of the Prompt 3 update shows Home: Idle, no speech model, and the unavailable download and transcription lines.
+- [x] 1. A phone can install the debug or release APK. Passed 21 December 2026 on the iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB. The first debug APK opened to VoxLocal and the tagline. A later screenshot of the Prompt 3 update shows Home: Idle, no speech model, and the unavailable download and transcription lines. Screenshots of the Prompt 4 update show the speech fixture on Models and Model detail: size 32 bytes, license fixture, language en, and memory “Not a real model.”
 - [ ] 2. The user can grant the microphone permission and select the voice-input provider from in-app instructions.
 - [ ] 3. The app can download the one pinned speech model, verify it, activate it, and delete it.
 - [ ] 4. With the network off, an in-app recording produces text.
