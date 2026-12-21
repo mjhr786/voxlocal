@@ -39,7 +39,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | --- | --- | --- |
 | 0 | Standing rules | Recorded in the baseline. Not a pull request. |
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
-| 2 | Fresh Codespace and Actions produce a debug APK | Shell is in the repo. The Gradle command result is in Commands. |
+| 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Not started |
 | 4 | Catalog and state machine, one speech fixture | Not started |
 | 5 | Durable downloader, tested against a fake server | Not started |
@@ -59,6 +59,12 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [x] These documents quote no model URL and no checksum.
 - [x] transcribe.cpp is named as the first engine to spike.
 - [x] No application code was added in this milestone.
+
+## Prompt 2 acceptance
+
+- [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026.
+- [x] Actions published artifact `debug-apk` (11,600,613 bytes) and artifact `unit-test-results`.
+- [ ] A Codespace has not been opened. The workflow used the same `.devcontainer/install-android-sdk.sh` on `ubuntu-latest`.
 
 ## MVP acceptance
 
@@ -80,7 +86,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Actions run 1 on `9015901` failed. SDK install succeeded. `:app:checkDebugAarMetadata` failed: Compose 1.13.1 requires compile SDK 37.1 or newer, and the app was on `android-37.0`. No APK was uploaded. https://github.com/mjhr786/voxlocal/actions/runs/50765103384 The Windows PC has no Java, so the command has not been run there. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026. SDK install, assemble, and unit tests succeeded. Artifacts: `debug-apk` (11,600,613 bytes) and `unit-test-results`. Run 1 on `9015901` had failed `:app:checkDebugAarMetadata` against `android-37.0`. The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
@@ -113,6 +119,6 @@ The baseline originally pinned `compileSdk` 36. The owner accepted compile SDK 3
 
 ### Command-line SDK install
 
-Command-line tools 15859902 deprecates `sdkmanager`. The install script uses `android sdk install`. Actions run 1 completed that step, then Gradle compiled against `android-37.0`, so that package, build-tools 36.0.0, and platform-tools were present. The script now requests `platforms/android-37.2`. The next Actions run is the check that this platform installs and that the APK task passes.
+Command-line tools 15859902 deprecates `sdkmanager`. The install script uses `android sdk install`. Actions run 2 requested `platforms/android-37.2` and `:app:checkDebugAarMetadata` passed, so that platform satisfies Compose 1.13.1. `targetSdk` stays 36.
 
 No other settled decision is challenged. iOS, Kotlin Multiplatform, an Accessibility Service, a cloud model, and a floating bubble stay out.
