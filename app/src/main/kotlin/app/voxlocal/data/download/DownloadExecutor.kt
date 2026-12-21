@@ -24,15 +24,18 @@ import app.voxlocal.domain.model.advance
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 /**
  * One transfer. The caller holds no socket of its own.
  * A fixture returns before [transport] is opened.
  */
-class DownloadExecutor(
+class DownloadExecutor internal constructor(
     private val catalog: ModelCatalog,
     private val jobs: ModelJobStore,
     private val files: ManagedModelFiles,
@@ -43,7 +46,7 @@ class DownloadExecutor(
     suspend fun run(
         modelId: ModelId,
         pauseOnCancel: Boolean,
-        onProgress: (Long, Long?) -> Unit = { _, _ -> },
+        onProgress: suspend (Long, Long?) -> Unit = { _, _ -> },
     ) {
         DownloadLocks.mutex(modelId.value).withLock {
             DownloadLocks.endHandoff(modelId.value)
@@ -51,7 +54,7 @@ class DownloadExecutor(
                 transfer(modelId, onProgress)
             } catch (cancelled: CancellationException) {
                 if (pauseOnCancel && !DownloadLocks.isHandoff(modelId.value)) {
-                    pauseKeepingPartial(modelId)
+                    withContext(NonCancellable) { pauseKeepingPartial(modelId) }
                 }
                 throw cancelled
             }
@@ -69,7 +72,7 @@ class DownloadExecutor(
         apply(current, event)
     }
 
-    private suspend fun transfer(modelId: ModelId, onProgress: (Long, Long?) -> Unit) {
+    private suspend fun transfer(modelId: ModelId, onProgress: suspend (Long, Long?) -> Unit) {
         val entry = catalog.find(modelId) ?: return
         if (entry.isFixture) return
         var job = jobs.all().firstOrNull { it.modelId == modelId } ?: return
@@ -110,7 +113,7 @@ class DownloadExecutor(
     private suspend fun download(
         entry: CatalogEntry,
         start: DownloadJob,
-        onProgress: (Long, Long?) -> Unit,
+        onProgress: suspend (Long, Long?) -> Unit,
     ) {
         var job = start
         val partial = files.partial(entry.id)
@@ -151,7 +154,7 @@ class DownloadExecutor(
         partial: File,
         response: OpenedDownload,
         hadPartial: Boolean,
-        onProgress: (Long, Long?) -> Unit,
+        onProgress: suspend (Long, Long?) -> Unit,
     ) {
         var job = start
         val httpSize = response.totalSize
@@ -175,7 +178,7 @@ class DownloadExecutor(
             FileOutputStream(partial, append).use { output ->
                 val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                 while (true) {
-                    ensureActive()
+                    coroutineContext.ensureActive()
                     val read = response.body.read(buffer)
                     if (read < 0) break
                     output.write(buffer, 0, read)
@@ -190,7 +193,9 @@ class DownloadExecutor(
                 output.fd.sync()
             }
         } catch (cancelled: CancellationException) {
-            persistProgress(job, partial.length(), httpSize, response.statusCode == 206)
+            withContext(NonCancellable) {
+                persistProgress(job, partial.length(), httpSize, response.statusCode == 206)
+            }
             throw cancelled
         } catch (_: IOException) {
             persistProgress(job, partial.length(), httpSize, response.statusCode == 206)

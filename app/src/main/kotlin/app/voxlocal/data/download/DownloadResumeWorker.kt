@@ -11,6 +11,8 @@ import app.voxlocal.LogCode
 import app.voxlocal.VoxLocalApp
 import app.voxlocal.domain.model.ModelId
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /**
  * Unattended resume. This is not the transfer the user is watching.
@@ -35,19 +37,17 @@ class DownloadResumeWorker(
             }
             Result.success()
         } catch (cancelled: CancellationException) {
+            logStopped(modelId.value)
             if (!DownloadLocks.isHandoff(modelId.value)) {
-                runtime.executor.pauseKeepingPartial(modelId)
+                withContext(NonCancellable) { runtime.executor.pauseKeepingPartial(modelId) }
             }
             throw cancelled
         }
     }
 
-    override fun onStopped() {
-        super.onStopped()
+    private fun logStopped(modelId: String) {
         val reason = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) stopReason else -1
-        val fields = mutableMapOf<String, Any>("reason" to reason.toLong())
-        inputData.getString(EXTRA_MODEL_ID)?.let { fields["modelId"] = it }
-        AppLog.event(LogCode.DownloadStopped, fields)
+        AppLog.event(LogCode.DownloadStopped, mapOf("modelId" to modelId, "reason" to reason.toLong()))
     }
 
     private suspend fun showForeground(modelId: String, bytes: Long, total: Long?) {
