@@ -218,7 +218,10 @@ class ShellScreenTest {
         compose.onNodeWithText("The language model is not available yet.").assertIsDisplayed()
         compose.onAllNodes(switchRole()).assertCountEquals(0)
         compose.onNodeWithText("example.invalid").assertDoesNotExist()
-        compose.onNodeWithText("Model detail").performClick()
+        compose.onNodeWithText("Model detail").performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 5_000) {
+            compose.onAllNodesWithText("Not a real model.").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("32 bytes").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("fixture").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("en").performScrollTo().assertIsDisplayed()
