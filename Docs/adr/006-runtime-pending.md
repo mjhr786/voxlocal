@@ -10,7 +10,7 @@
 
 The speech engine and the polish language model are chosen as a strategy in ADR 003. Neither has been compiled for this app, loaded on a phone, or measured. This record exists so later prompts do not treat the strategy as a passing benchmark.
 
-The test device is the owner’s personal phone. Its marketing name, Android version, and RAM are copied from the device when the checklist is filled. They are not invented here. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
+The test device is the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, with RAM reported as 8 + 8 GB on 21 December 2026. The same figures are in `Docs/Status.md`. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
 
 ## Decision
 

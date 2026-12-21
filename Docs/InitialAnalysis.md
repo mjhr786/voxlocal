@@ -119,7 +119,7 @@ Mobile MVP uses tap to start and tap to stop. Handy’s hold-to-talk shortcut ha
 | Identity | Display name **VoxLocal**. Tagline **Voice AI. Completely on-device.** `applicationId` and namespace `app.voxlocal`. The owner has no domain, so this id is the permanent one |
 | App license | **MIT**, chosen by the owner on 21 December 2026. Model weights keep their own license |
 | First speech model | **OpenAI Whisper Small**, multilingual. One GGUF through transcribe.cpp. The file, URL, and SHA-256 are pinned only after the phone measurement |
-| Test phone | The owner’s personal phone. Marketing name, Android version, and RAM are copied from that device when the checklist is filled |
+| Test phone | The owner’s iQOO Neo 6. Android 14, Funtouch OS 14. RAM reported as 8 + 8 GB on 21 December 2026 |
 | Versions | `compileSdk` 37.2, `targetSdk` 36, `minSdk` 29. The owner accepted compile SDK 37 on 21 December 2026 because current stable Compose requires it, and Actions run 1 moved the minor to 2. `targetSdk` stays 36, which is the Play behavior level. AGP at least 8.5.1, and 9.4.0 or newer for API 37.2. NDK at least r28. JDK version is whatever that AGP supports. Exact pins live in `gradle/libs.versions.toml` |
 | ABI | `arm64-v8a` for phone builds. `x86_64` only in a debug variant if an emulator is ever added. No 32-bit ABIs |
 | CI | Unit tests on every change. Native 16 KB alignment check once `.so` files exist. No emulator gate |
@@ -467,12 +467,12 @@ The owner settled these on 21 December 2026. The coding agent must not change th
 
 1. App license: **MIT**. Prompt 13 adds a root `LICENSE` file and the third-party attribution inventory. Third-party licenses are recorded as each library is added. The app license does not license the model weights.
 2. First speech model: **OpenAI Whisper Small**, multilingual (whisper-small, not whisper-small.en). The engine stays transcribe.cpp. The spike measures one public ungated GGUF of that model. The exact file, URL, byte size, and SHA-256 are written into `Docs/adr/007-first-asr-model.md` from the file that was fetched. Do not invent them in an earlier prompt. OpenAI publishes the Whisper weights under MIT. A converted GGUF can add terms, so the spike re-reads that file’s card before the row is added. If the measured model is slower than speech, or a short clip misses the 1500 ms stop-to-text target, the next try is Whisper Base, then Whisper Tiny, measured the same way. Do not send audio to a server, and do not switch family in that same change. A faster family is allowed only as a later measured row.
-3. Test phone: the owner’s personal phone. It is the device for sideload, microphone, insertion, and speed. The first checklist row records the marketing name, Android version, and RAM from the phone. Do not invent them. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
+3. Test phone: the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB on 21 December 2026. It is the device for sideload, microphone, insertion, and speed. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
 4. Text polish is part of the product and stays on the device. The owner required a polish language model, and Wispr Flow-like speed, before implementation started. The polish model file is not chosen here. Prompt 12 measures one small public ungated GGUF and records whether both models fit. Cloud polish, an Accessibility Service, and a floating bubble are not options. The tagline covers the polish model. It still does not mean a chatbot.
 
 Decided identity, which the coding agent must not change: display name **VoxLocal**, tagline **Voice AI. Completely on-device.**, `applicationId` and Kotlin namespace **`app.voxlocal`**. There is no owner domain. A later id change is a new install, and the model and history do not move.
 
-Nothing above is still an open product choice. What remains is verification: the speech GGUF file, the polish GGUF file, the phone’s marketing name and Android version, and the measurements neither spike has run.
+Nothing above is still an open product choice. What remains is verification: the speech GGUF file, the polish GGUF file, and the measurements neither spike has run. The phone identity is recorded in `Docs/Status.md`.
 
 ---
 

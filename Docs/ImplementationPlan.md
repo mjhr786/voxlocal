@@ -1317,14 +1317,14 @@ No settled decision is reopened. The owner closed the product choices on 21 Dece
 - Application license: MIT. Prompt 13 writes the root `LICENSE` file. Do not write a different license.
 - First speech model: OpenAI Whisper Small, multilingual. The exact GGUF file is not chosen yet.
 - Text polish stays on the device. The language-model file is not chosen yet. Cloud polish is not a choice.
-- Test device: the owner’s personal phone. Marketing name, Android version, and RAM are copied from the phone when the checklist is filled.
+- Test device: the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB. Recorded in `Docs/Status.md` on 21 December 2026.
 
 Decided identity: display name VoxLocal, tagline “Voice AI. Completely on-device.”, `applicationId` and namespace `app.voxlocal`. The owner has no domain. Do not change the id. A later change does not carry the model or the history.
 
 Verification tasks, not product changes. The implementer records the answer. They do not guess:
 
 - The public ungated Whisper Small GGUF: URL, byte size, the license text on that file’s card, and the SHA-256 recomputed from the download. Those go in `Docs/adr/007-first-asr-model.md` only after the file is fetched and the phone measurement exists.
-- The personal phone’s marketing name, Android version, and RAM, written from the device.
+- The personal phone’s marketing name, Android version, and RAM are recorded in `Docs/Status.md`: iQOO Neo 6, Android 14, Funtouch OS 14, 8 + 8 GB.
 - Exact AGP, NDK, JDK, Kotlin, and library patches, pinned in the build PR after the current docs and `android sdk list` are read. `sdkmanager` in command-line tools 15859902 is deprecated.
 - Whether `Settings.ACTION_VOICE_INPUT_SETTINGS` on that phone opens voice-input provider selection or a different input screen.
 - Whether the system bind of `RecognitionService` allows `startActivity` (`BIND_ALLOW_ACTIVITY_STARTS` on API 34) so `VoiceInputActivity` can become the resumed component that starts `RecorderService`. If that start is blocked, write it in `Docs/Status.md` and stop. Do not start the microphone service from the recognition service or the IME, and do not add an overlay or a permission.
