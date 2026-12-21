@@ -41,7 +41,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
-| 4 | Catalog and state machine, one speech fixture | Coded on 21 December 2026. One speech fixture, Room schema version 1, and startup repair. Actions has not been recorded for this commit yet. |
+| 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed. One speech fixture, Room schema version 1, and startup repair. This update is not installed on the phone yet. |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
 | 7 | In-app recording produces a transcript on a phone | Not started |
@@ -76,8 +76,8 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 
 ## Prompt 4 acceptance
 
-- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest` has not been recorded for this milestone. The Windows PC has no Java. Actions is the check.
-- [ ] The same run covers legal and illegal transitions, one active speech model, an incompatible abi, deletion of the active row, deletion while the gate is busy, a fixture that cannot be queued or activated, and startup repair. This box is checked only after that run is green.
+- [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, on 21 December 2026. 55 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,139,924 bytes), `unit-test-results` (20,320 bytes), and `room-schema` (1,126 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. Run [50788011930](https://github.com/mjhr786/voxlocal/actions/runs/50788011930) on `eed5eab` failed `:app:compileDebugKotlin`. Run [50788729696](https://github.com/mjhr786/voxlocal/actions/runs/50788729696) on `26cb8ca` failed `navigationReachesEveryScreen`.
+- [x] That run covers legal and illegal transitions, one active speech model, an incompatible abi, deletion of the active row, deletion while the gate is busy, a fixture that cannot be queued or activated, and startup repair. `navigationReachesEveryScreen` passed.
 
 The manifest still has no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine is not bound. Startup repair does not enqueue a transfer. A dead transfer is already `Paused` with `ProcessDeath` when the downloader arrives, so that milestone resumes those rows. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
 
@@ -101,7 +101,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for the Prompt 3 screens on Actions run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, on 21 December 2026. 28 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (12,817,798 bytes) and `unit-test-results` (14,860 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for Prompt 4 on Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, on 21 December 2026. 55 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,139,924 bytes), `unit-test-results` (20,320 bytes), and `room-schema` (1,126 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 3 screens passed on run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, artifact `debug-apk` 12,817,798 bytes. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
@@ -132,7 +132,7 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | KSP | 2.3.16 | Apache-2.0 | GitHub releases, 16 December 2026, latest stable. Kotlin’s compatibility table still lists 2.3.15 with Kotlin 2.5.0. 2.3.16 is the newer stable and fixes the KSP task dependency when AGP’s built-in Kotlin is used and the `kotlin-android` plugin is not applied. KSP is a build tool. It is not in the APK and it is not in the settings license list. |
 | Room | 2.8.5 | Apache-2.0 | Room release notes, 9 September 2026, latest stable of `androidx.room`. Room 3.0.3 is the `androidx.room3` line and is not used. `room-ktx` is not a dependency. The compiler runs through KSP. |
 
-OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is not bound. Startup repair pauses a dead transfer and does not enqueue a new one. The manifest has no `INTERNET` permission and no `RECORD_AUDIO` permission. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room writes the schema JSON under `app/schemas` when the project compiles. That JSON is not in git until a compile is kept. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum.
+OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is not bound. Startup repair pauses a dead transfer and does not enqueue a new one. The manifest has no `INTERNET` permission and no `RECORD_AUDIO` permission. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum.
 
 ## Challenges
 
