@@ -25,13 +25,26 @@ fun ModelsRoute(
     onOpenDetail: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ModelsScreen(state = state, onOpenDetail = onOpenDetail)
+    ModelsScreen(
+        state = state,
+        onOpenDetail = onOpenDetail,
+        onDownload = viewModel::onDownload,
+        onPause = viewModel::onPause,
+        onCancel = viewModel::onCancel,
+        onActivate = viewModel::onActivate,
+        onDelete = viewModel::onDelete,
+    )
 }
 
 @Composable
 fun ModelsScreen(
     state: ModelsScreenState,
     onOpenDetail: () -> Unit,
+    onDownload: (String) -> Unit = {},
+    onPause: (String) -> Unit = {},
+    onCancel: (String) -> Unit = {},
+    onActivate: (String) -> Unit = {},
+    onDelete: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -59,6 +72,17 @@ fun ModelsScreen(
                 Text(
                     text = stringResource(R.string.models_fixture),
                     style = MaterialTheme.typography.bodyLarge,
+                )
+            } else {
+                ModelTransferActions(
+                    phase = row.phase,
+                    bytesDownloaded = row.bytesDownloaded,
+                    sizeBytes = row.sizeBytes,
+                    onDownload = { onDownload(row.id) },
+                    onPause = { onPause(row.id) },
+                    onCancel = { onCancel(row.id) },
+                    onActivate = { onActivate(row.id) },
+                    onDelete = { onDelete(row.id) },
                 )
             }
         }

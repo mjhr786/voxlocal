@@ -32,9 +32,10 @@ class DownloadResumeWorker(
         val runtime = (applicationContext as? VoxLocalApp)?.appGraph?.downloads ?: return Result.failure()
         showForeground(modelId.value, 0L, null)
         return try {
-            runtime.executor.run(modelId, pauseOnCancel = true) { bytes, total ->
+            val ready = runtime.executor.run(modelId, pauseOnCancel = true) { bytes, total ->
                 showForeground(modelId.value, bytes, total)
             }
+            if (ready) runtime.coordinator.activate(modelId)
             Result.success()
         } catch (cancelled: CancellationException) {
             logStopped(modelId.value)

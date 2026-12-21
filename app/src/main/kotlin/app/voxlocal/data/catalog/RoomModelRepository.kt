@@ -9,11 +9,16 @@ import app.voxlocal.domain.model.DownloadError
 import app.voxlocal.domain.model.DownloadJob
 import app.voxlocal.domain.model.DownloadState
 import app.voxlocal.domain.model.ModelId
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 
 class RoomModelRepository(
     private val database: AppDatabase,
 ) : ModelJobStore {
     override suspend fun all(): List<DownloadJob> = database.downloadJobs().all().map { it.toJob() }
+
+    override fun observe(): Flow<List<DownloadJob>> =
+        database.downloadJobs().observe().map { rows -> rows.map { it.toJob() } }
 
     override suspend fun saveAll(jobs: List<DownloadJob>) {
         if (jobs.isEmpty()) return

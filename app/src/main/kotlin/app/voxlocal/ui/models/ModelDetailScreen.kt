@@ -23,12 +23,24 @@ fun ModelDetailRoute(
     viewModel: ModelDetailViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ModelDetailScreen(state = state)
+    ModelDetailScreen(
+        state = state,
+        onDownload = viewModel::onDownload,
+        onPause = viewModel::onPause,
+        onCancel = viewModel::onCancel,
+        onActivate = viewModel::onActivate,
+        onDelete = viewModel::onDelete,
+    )
 }
 
 @Composable
 fun ModelDetailScreen(
     state: ModelDetailScreenState,
+    onDownload: (String) -> Unit = {},
+    onPause: (String) -> Unit = {},
+    onCancel: (String) -> Unit = {},
+    onActivate: (String) -> Unit = {},
+    onDelete: (String) -> Unit = {},
 ) {
     Column(
         modifier = Modifier
@@ -51,6 +63,19 @@ fun ModelDetailScreen(
                 Text(
                     text = stringResource(R.string.models_fixture),
                     style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            val modelId = state.modelId
+            if (modelId != null) {
+                ModelTransferActions(
+                    phase = state.phase,
+                    bytesDownloaded = state.bytesDownloaded,
+                    sizeBytes = state.sizeBytes ?: 0L,
+                    onDownload = { onDownload(modelId) },
+                    onPause = { onPause(modelId) },
+                    onCancel = { onCancel(modelId) },
+                    onActivate = { onActivate(modelId) },
+                    onDelete = { onDelete(modelId) },
                 )
             }
         }
@@ -76,9 +101,8 @@ private fun sizeValue(state: ModelDetailScreenState): String? {
 private fun memoryValue(state: ModelDetailScreenState): String? {
     if (!state.hasModel) return null
     val ram = state.minimumRamBytes
-    if (state.fixture || ram == null || ram == 0L) {
-        return stringResource(R.string.model_detail_not_real)
-    }
+    if (state.fixture) return stringResource(R.string.model_detail_not_real)
+    if (ram == null || ram == 0L) return stringResource(R.string.model_detail_not_measured)
     return stringResource(R.string.model_detail_bytes, ram.toString())
 }
 

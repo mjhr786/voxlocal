@@ -32,7 +32,7 @@ An Android App Bundle is not a sideload format. Use the debug APK.
 3. If Android asks, allow that browser or the Files app to install unknown apps.
 4. Confirm the launcher name is VoxLocal.
 
-Onboarding shows the name and the tagline and does not record. It can open the system voice-input settings. After Continue, Home can ask for the microphone when Microphone is tapped. No speech model is installed, so that tap fails with no model loaded and does not open the microphone. A transcript on the phone is still unchecked. A keyboard has not returned a transcript.
+Onboarding shows the name and the tagline and does not record. It can open the system voice-input settings. After Continue, open Models and tap Download on Whisper Small. The file stays on this phone. Until that download finishes and the model is in use, a microphone tap fails with no model loaded and does not open the microphone. A transcript on the phone is still unchecked. A keyboard has not returned a transcript. Speed is unmeasured.
 
 `versionName` is `0.1.0` for this shell. The release pull request sets the store version.
 

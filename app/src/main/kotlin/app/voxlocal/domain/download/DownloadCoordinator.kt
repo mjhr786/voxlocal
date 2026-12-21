@@ -44,5 +44,7 @@ interface DownloadCoordinator {
 interface ModelJobStore {
     suspend fun all(): List<DownloadJob>
 
+    fun observe(): Flow<List<DownloadJob>>
+
     suspend fun saveAll(jobs: List<DownloadJob>)
 }

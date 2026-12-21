@@ -18,6 +18,7 @@ import app.voxlocal.FakeSettingsRepository
 import app.voxlocal.IdleDownloadCoordinator
 import app.voxlocal.VoxLocalViewModelFactory
 import app.voxlocal.data.catalog.FixtureCatalog
+import app.voxlocal.data.catalog.ShippingCatalog
 import app.voxlocal.domain.screen.HistoryScreenState
 import app.voxlocal.domain.screen.HomeScreenState
 import app.voxlocal.domain.screen.ModelDetailScreenState
@@ -172,6 +173,40 @@ class ShellScreenTest {
         compose.onNodeWithText("Download").assertDoesNotExist()
         compose.onNodeWithText("Transcribe").assertDoesNotExist()
         compose.onNodeWithText("example.invalid").assertDoesNotExist()
+    }
+
+    @Test
+    fun whisperSmallCanBeDownloadedAndTheFixtureCannot() {
+        compose.setContent {
+            VoxLocalTheme {
+                ModelsScreen(state = ShippingCatalog.modelsScreenState(), onOpenDetail = {})
+            }
+        }
+        compose.onNodeWithText("Whisper Small").assertIsDisplayed()
+        compose.onNodeWithText("Download").assertIsDisplayed()
+        compose.onNodeWithText("Fixture ASR (not a real model)").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Fixture — not a real model").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("The language model is not available yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Downloads are not available yet.").assertDoesNotExist()
+        compose.onNodeWithText("Transcription is not available yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("huggingface.co").assertDoesNotExist()
+        compose.onAllNodes(switchRole()).assertCountEquals(0)
+
+        compose.setContent {
+            VoxLocalTheme {
+                ModelDetailScreen(state = ShippingCatalog.modelDetailState())
+            }
+        }
+        compose.onNodeWithText("Whisper Small").assertIsDisplayed()
+        compose.onNodeWithText("Download").assertIsDisplayed()
+        compose.onNodeWithText("269751136 bytes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Apache-2.0").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("multilingual").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not measured.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not a real model.").assertDoesNotExist()
+        compose.onNodeWithText("Downloads are not available yet.").assertDoesNotExist()
+        compose.onNodeWithText("huggingface.co").assertDoesNotExist()
     }
 
     @Test

@@ -2,8 +2,10 @@ package app.voxlocal
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import app.voxlocal.domain.model.ModelRole
 import app.voxlocal.ui.history.HistoryViewModel
 import app.voxlocal.ui.home.HomeViewModel
+import app.voxlocal.ui.models.ModelCommands
 import app.voxlocal.ui.models.ModelDetailViewModel
 import app.voxlocal.ui.models.ModelsViewModel
 import app.voxlocal.ui.onboarding.OnboardingViewModel
@@ -23,9 +25,20 @@ class VoxLocalViewModelFactory(
                 dictation = graph.dictation,
                 microphoneGranted = graph.microphoneGranted,
                 clipboard = graph.clipboard,
+                downloadsAvailable = graph.catalog.entries.any {
+                    it.role == ModelRole.Speech && !it.isFixture
+                },
             )
-            ModelsViewModel::class.java -> ModelsViewModel(graph.catalog)
-            ModelDetailViewModel::class.java -> ModelDetailViewModel(graph.catalog)
+            ModelsViewModel::class.java -> ModelsViewModel(
+                catalog = graph.catalog,
+                jobs = graph.modelJobs,
+                commands = modelCommands(),
+            )
+            ModelDetailViewModel::class.java -> ModelDetailViewModel(
+                catalog = graph.catalog,
+                jobs = graph.modelJobs,
+                commands = modelCommands(),
+            )
             HistoryViewModel::class.java -> HistoryViewModel(graph.history, graph.clipboard)
             SettingsViewModel::class.java -> SettingsViewModel(
                 graph.settingsRepository,
@@ -35,4 +48,13 @@ class VoxLocalViewModelFactory(
         }
         return model as T
     }
+
+    private fun modelCommands() = ModelCommands(
+        models = graph.models,
+        watch = { id ->
+            graph.downloads?.interactive?.watch(id)
+            Unit
+        },
+        signal = { id, which -> graph.downloads?.interactive?.signal(id, which) },
+    )
 }

@@ -1,25 +1,37 @@
 package app.voxlocal.domain.screen
 
+import app.voxlocal.domain.model.DownloadJob
+import app.voxlocal.domain.model.DownloadState
 import app.voxlocal.domain.model.ModelCatalog
 import app.voxlocal.domain.model.ModelRole
 
-/** Downloads and transcription stay off until those milestones exist. */
-fun ModelCatalog.modelsScreenState(): ModelsScreenState = ModelsScreenState(
-    speech = entries.filter { it.role == ModelRole.Speech }.map { entry ->
-        SpeechCatalogRow(
-            id = entry.id.value,
-            displayName = entry.displayName,
-            fixture = entry.isFixture,
-        )
-    },
-    polishAvailable = entries.any { it.role == ModelRole.Polish },
-    downloadsAvailable = false,
-    transcriptionAvailable = false,
-)
+/** The models screen does not transcribe. A non-fixture speech row can be downloaded. */
+fun ModelCatalog.modelsScreenState(jobs: List<DownloadJob> = emptyList()): ModelsScreenState {
+    val byId = jobs.associateBy { it.modelId }
+    return ModelsScreenState(
+        speech = entries.filter { it.role == ModelRole.Speech }.map { entry ->
+            val job = byId[entry.id]
+            SpeechCatalogRow(
+                id = entry.id.value,
+                displayName = entry.displayName,
+                fixture = entry.isFixture,
+                phase = if (entry.isFixture) ModelTransferPhase.Unavailable else phaseOf(job),
+                bytesDownloaded = job?.bytesDownloaded ?: 0L,
+                sizeBytes = entry.sizeBytes,
+            )
+        },
+        polishAvailable = entries.any { it.role == ModelRole.Polish },
+        downloadsAvailable = entries.any { it.role == ModelRole.Speech && !it.isFixture },
+        transcriptionAvailable = false,
+    )
+}
 
-/** The detail page shows the one speech row. A chooser arrives with more than one real model. */
-fun ModelCatalog.modelDetailState(): ModelDetailScreenState {
-    val speech = entries.firstOrNull { it.role == ModelRole.Speech } ?: return ModelDetailScreenState.Empty
+/** Detail prefers the real speech file. A fixture-only catalog still shows the fixture. */
+fun ModelCatalog.modelDetailState(jobs: List<DownloadJob> = emptyList()): ModelDetailScreenState {
+    val speech = entries.firstOrNull { it.role == ModelRole.Speech && !it.isFixture }
+        ?: entries.firstOrNull { it.role == ModelRole.Speech }
+        ?: return ModelDetailScreenState.Empty
+    val job = jobs.firstOrNull { it.modelId == speech.id }
     return ModelDetailScreenState(
         hasModel = true,
         displayName = speech.displayName,
@@ -28,7 +40,21 @@ fun ModelCatalog.modelDetailState(): ModelDetailScreenState {
         licenseName = speech.licenseName,
         language = speech.languages.joinToString(separator = ", "),
         minimumRamBytes = speech.minimumRamBytes,
-        downloadsAvailable = false,
+        downloadsAvailable = !speech.isFixture,
         transcriptionAvailable = false,
+        modelId = speech.id.value,
+        phase = if (speech.isFixture) ModelTransferPhase.Unavailable else phaseOf(job),
+        bytesDownloaded = job?.bytesDownloaded ?: 0L,
     )
+}
+
+private fun phaseOf(job: DownloadJob?): ModelTransferPhase = when (job?.state) {
+    null, DownloadState.NotDownloaded -> ModelTransferPhase.NotDownloaded
+    DownloadState.Queued -> ModelTransferPhase.Queued
+    DownloadState.Downloading -> ModelTransferPhase.Downloading
+    DownloadState.Paused -> ModelTransferPhase.Paused
+    DownloadState.Verifying -> ModelTransferPhase.Verifying
+    DownloadState.Downloaded -> ModelTransferPhase.Downloaded
+    DownloadState.Active -> ModelTransferPhase.Active
+    DownloadState.Failed -> ModelTransferPhase.Failed
 }

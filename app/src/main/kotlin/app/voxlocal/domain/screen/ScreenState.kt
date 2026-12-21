@@ -42,7 +42,22 @@ data class SpeechCatalogRow(
     val id: String,
     val displayName: String,
     val fixture: Boolean,
+    val phase: ModelTransferPhase = ModelTransferPhase.Unavailable,
+    val bytesDownloaded: Long = 0L,
+    val sizeBytes: Long = 0L,
 )
+
+enum class ModelTransferPhase {
+    Unavailable,
+    NotDownloaded,
+    Queued,
+    Downloading,
+    Paused,
+    Verifying,
+    Downloaded,
+    Active,
+    Failed,
+}
 
 data class ModelsScreenState(
     val speech: List<SpeechCatalogRow>,
@@ -70,6 +85,9 @@ data class ModelDetailScreenState(
     val minimumRamBytes: Long?,
     val downloadsAvailable: Boolean,
     val transcriptionAvailable: Boolean,
+    val modelId: String? = null,
+    val phase: ModelTransferPhase = ModelTransferPhase.Unavailable,
+    val bytesDownloaded: Long = 0L,
 ) {
     companion object {
         val Empty = ModelDetailScreenState(

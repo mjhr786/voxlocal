@@ -1,0 +1,33 @@
+# ADR 007 — First speech file, not yet approved
+
+| Field | Value |
+| --- | --- |
+| Status | Fetched. Not approved. The phone measurement has not been run. Speed is unmeasured. |
+| Date | 21 December 2026 |
+| Baseline | [InitialAnalysis.md](../InitialAnalysis.md) |
+
+## Context
+
+The speech library is transcribe.cpp 0.6.0. The phone loaded that library. No speech file was on the phone, so dictation stopped at “No speech model is loaded.” The owner required the file to be downloaded through the app before a phone test can exist. This record is the file that was fetched. It is not a speed result and it is not an approval.
+
+## Decision
+
+- The file is OpenAI Whisper Small, multilingual. It is `whisper-small`, not `whisper-small.en`.
+- The quant is Q8_0. The engine document for the pinned transcribe.cpp commit names Q8_0 as the default recommended quant and uses `whisper-small-Q8_0.gguf` in the quick start. This is the same model family. It is not a switch to Base, Tiny, or another family.
+- The bytes were downloaded on 21 December 2026 from the public card. The card is not gated. The download did not ask for an account.
+- URL: `https://huggingface.co/handy-computer/whisper-small-gguf/resolve/4afdc7942ecf1997f359deae48a63506b062eac4/whisper-small-Q8_0.gguf`
+- Card revision: `4afdc7942ecf1997f359deae48a63506b062eac4`
+- File name: `whisper-small-Q8_0.gguf`
+- Size: 269,751,136 bytes
+- SHA-256, recomputed from those bytes: `9b9c8811bbcc82a7766f0fb0925614bdacb0923b2cc630daeac17108b655b860`
+- The same digest is the Git LFS oid published for that file at that revision.
+- License on the card: Apache-2.0. The card’s NOTICE says the file is a conversion of `openai/whisper-small` at commit `973afd2`, and that the weights were not retrained. OpenAI’s own Whisper weights are published under MIT. This converted file’s card is Apache-2.0, so that is the license recorded here. The transcribe.cpp MIT license does not license the weights.
+- The catalog id is `whisper-small`. The display name is “Whisper Small”. The fixture row stays and cannot be downloaded. No polish row was added.
+- The debug APK does not contain the file. Git does not contain the file. Actions does not download it. The Models screen starts the existing downloader. After the hash matches, the app activates the row and loads it. Until that happens, a microphone tap still fails with no model loaded.
+- Peak memory, load time, real-time factor, and stop-to-text are not recorded. The 1500 ms figure stays a target. This ADR does not say the file meets it.
+
+## Consequences
+
+- A bad checksum cannot become active. The size in the catalog must match the HTTP size.
+- If the phone measurement shows the file is slower than speech, or a short clip misses 1500 ms, the next measurement is Whisper Base, then Whisper Tiny, on the same phone. Do not switch family in that change. Do not send audio to a server.
+- Do not mark milestone 6, 7, or 8 done from this file alone.

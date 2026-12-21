@@ -24,6 +24,8 @@ import app.voxlocal.domain.model.PolicyDecision
 import app.voxlocal.domain.model.ShippingEngine
 import app.voxlocal.domain.model.notDownloadedJob
 import java.io.File
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import java.nio.file.Files
 import java.security.MessageDigest
 import javax.net.ssl.SSLSocketFactory
@@ -60,7 +62,8 @@ class DownloadExecutorTest {
                 )
                 val jobs = MemoryJobs()
                 jobs.saveAll(listOf(queued(entry.id)))
-                executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                assertFalse(ready)
                 val job = jobs.all().single()
                 assertEquals(DownloadState.Failed, job.state)
                 assertEquals(DownloadError.ChecksumMismatch, job.errorCode)
@@ -105,7 +108,8 @@ class DownloadExecutorTest {
                 val partial = ManagedModelFiles(root).partial(entry.id)
                 partial.parentFile?.mkdirs()
                 partial.writeBytes(full.copyOfRange(0, 4))
-                executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                assertTrue(ready)
                 val seen = server.takeRequest()
                 assertEquals("bytes=4-", seen.headers["Range"])
                 assertEquals("VoxLocal/0.1.0 (Android; arm64-v8a)", seen.headers["User-Agent"])
@@ -136,7 +140,8 @@ class DownloadExecutorTest {
                 val partial = files.partial(entry.id)
                 partial.parentFile?.mkdirs()
                 partial.writeBytes("PREFIX!!".toByteArray())
-                executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                assertTrue(ready)
                 val saved = files.final(entry.id).readBytes()
                 assertTrue(saved.contentEquals(full))
                 assertFalse(String(saved, Charsets.US_ASCII).contains("PREFIX"))
@@ -154,7 +159,8 @@ class DownloadExecutorTest {
         try {
             val transport = RefuseTransport()
             val jobs = MemoryJobs()
-            executor(listOf(FixtureCatalog.speech), jobs, root, transport).run(FixtureCatalog.speech.id, pauseOnCancel = false)
+            val ready = executor(listOf(FixtureCatalog.speech), jobs, root, transport).run(FixtureCatalog.speech.id, pauseOnCancel = false)
+            assertFalse(ready)
             assertFalse(transport.opened)
             assertTrue(jobs.all().isEmpty())
         } finally {
@@ -170,7 +176,8 @@ class DownloadExecutorTest {
             val entry = entry("speech-small", "https://example.invalid/model.gguf", 4, sha256(ByteArray(4)))
             val jobs = MemoryJobs()
             jobs.saveAll(listOf(queued(entry.id)))
-            executor(listOf(entry), jobs, root, transport, available = { 0L }).run(entry.id, pauseOnCancel = false)
+            val ready = executor(listOf(entry), jobs, root, transport, available = { 0L }).run(entry.id, pauseOnCancel = false)
+            assertFalse(ready)
             assertFalse(transport.opened)
             val job = jobs.all().single()
             assertEquals(DownloadState.Failed, job.state)
@@ -196,7 +203,8 @@ class DownloadExecutorTest {
                 val kept = files.final(entry.id)
                 kept.parentFile?.mkdirs()
                 kept.writeBytes("KEEP".toByteArray())
-                executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                assertFalse(ready)
                 assertEquals(DownloadError.SizeMismatch, jobs.all().single().errorCode)
                 assertFalse(partial.exists())
                 assertTrue(kept.readBytes().contentEquals("KEEP".toByteArray()))
@@ -243,6 +251,8 @@ private class MemoryJobs : ModelJobStore {
     private val rows = linkedMapOf<ModelId, DownloadJob>()
 
     override suspend fun all(): List<DownloadJob> = rows.values.toList()
+
+    override fun observe(): Flow<List<DownloadJob>> = flowOf(rows.values.toList())
 
     override suspend fun saveAll(jobs: List<DownloadJob>) {
         jobs.forEach { rows[it.modelId] = it }

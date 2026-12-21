@@ -87,13 +87,14 @@ class ModelDownloadService : Service() {
         resumeOnDestroy = true
         transfer = scope.launch {
             try {
-                runtime.executor.run(modelId, pauseOnCancel = false) { bytes, total ->
+                val ready = runtime.executor.run(modelId, pauseOnCancel = false) { bytes, total ->
                     val manager = getSystemService(NotificationManager::class.java)
                     manager?.notify(
                         DOWNLOAD_NOTIFICATION_ID,
                         downloadNotification(this@ModelDownloadService, modelId.value, bytes, total),
                     )
                 }
+                if (ready) runtime.coordinator.activate(modelId)
             } finally {
                 incomplete = false
                 if (!timedOut.get()) stopSelf()

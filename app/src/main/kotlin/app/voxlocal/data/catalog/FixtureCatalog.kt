@@ -7,7 +7,7 @@ import app.voxlocal.domain.model.ModelFormat
 import app.voxlocal.domain.model.ModelRole
 import app.voxlocal.domain.model.ShippingEngine
 
-/** The shipping list. One speech fixture. No polish row and no real model URL. */
+/** The speech fixture. The shipping list is [ShippingCatalog]. */
 object FixtureCatalog : ModelCatalog {
     val speech = CatalogEntry(
         id = FixtureSpec.SPEECH_ID,

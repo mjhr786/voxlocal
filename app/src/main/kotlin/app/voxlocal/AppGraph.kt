@@ -4,8 +4,8 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
-import app.voxlocal.data.catalog.FixtureCatalog
 import app.voxlocal.data.catalog.RoomDownloadCoordinator
+import app.voxlocal.data.catalog.ShippingCatalog
 import app.voxlocal.data.catalog.RoomHistoryRepository
 import app.voxlocal.data.catalog.RoomModelRepository
 import app.voxlocal.data.db.AppDatabase
@@ -23,6 +23,7 @@ import app.voxlocal.data.settings.settingsDataStore
 import app.voxlocal.domain.audio.PcmStore
 import app.voxlocal.domain.download.DownloadCoordinator
 import app.voxlocal.domain.engine.SpeechRecognitionEngine
+import app.voxlocal.domain.model.DownloadJob
 import app.voxlocal.domain.history.HistoryRepository
 import app.voxlocal.domain.history.NoClipboard
 import app.voxlocal.domain.history.TranscriptClipboard
@@ -40,8 +41,10 @@ import app.voxlocal.speech.SystemSpeechBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.emptyFlow
 
 /**
  * Constructor wiring. Tests keep the unavailable engine unless they pass one.
@@ -60,6 +63,7 @@ class AppGraph(
     val clipboard: TranscriptClipboard = NoClipboard,
     val microphoneGranted: () -> Boolean = { false },
     val speechBridge: SystemSpeechBridge = SystemSpeechBridge(),
+    val modelJobs: Flow<List<DownloadJob>> = emptyFlow(),
 ) {
     private val engineLabelState = MutableStateFlow<String?>(null)
     val engineLabel: StateFlow<String?> = engineLabelState
@@ -102,13 +106,13 @@ class AppGraph(
             )
             val residency = SpeechResidency(
                 jobs = jobs,
-                catalog = FixtureCatalog,
+                catalog = ShippingCatalog,
                 absoluteFinal = store::absoluteFinal,
                 engine = engine,
             )
             val coordinator = ResidentDownloadCoordinator(
                 inner = RoomDownloadCoordinator(
-                    catalog = FixtureCatalog,
+                    catalog = ShippingCatalog,
                     jobs = jobs,
                     files = store,
                     settings = settings,
@@ -122,7 +126,7 @@ class AppGraph(
             val runtime = DownloadRuntime(
                 coordinator = coordinator,
                 executor = DownloadExecutor(
-                    catalog = FixtureCatalog,
+                    catalog = ShippingCatalog,
                     jobs = jobs,
                     files = files,
                     transport = OkHttpDownloadClient(createProductionClient(BuildConfig.VERSION_NAME)),
@@ -133,7 +137,7 @@ class AppGraph(
             )
             return AppGraph(
                 settingsRepository = settings,
-                catalog = FixtureCatalog,
+                catalog = ShippingCatalog,
                 models = coordinator,
                 downloads = runtime,
                 engine = engine,
@@ -149,6 +153,7 @@ class AppGraph(
                     ) == PackageManager.PERMISSION_GRANTED
                 },
                 speechBridge = speechBridge,
+                modelJobs = jobs.observe(),
             )
         }
     }

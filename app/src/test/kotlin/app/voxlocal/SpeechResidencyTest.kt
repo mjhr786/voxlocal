@@ -16,6 +16,8 @@ import app.voxlocal.domain.model.ModelId
 import app.voxlocal.domain.model.ModelRole
 import app.voxlocal.domain.model.ShippingEngine
 import app.voxlocal.domain.model.notDownloadedJob
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -144,6 +146,8 @@ class SpeechResidencyTest {
 
 private class MemoryJobs(private val rows: List<DownloadJob>) : ModelJobStore {
     override suspend fun all(): List<DownloadJob> = rows
+
+    override fun observe(): Flow<List<DownloadJob>> = flowOf(rows)
 
     override suspend fun saveAll(jobs: List<DownloadJob>) = Unit
 }

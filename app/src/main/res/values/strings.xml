@@ -55,6 +55,17 @@
     <string name="models_polish">Language model</string>
     <string name="models_polish_unavailable">The language model is not available yet.</string>
     <string name="action_model_detail">Model detail</string>
+    <string name="action_download">Download</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_resume">Resume</string>
+    <string name="action_use_model">Use this model</string>
+    <string name="model_download_failed">The download did not finish.</string>
+    <string name="model_download_starting">Starting the download.</string>
+    <string name="model_download_progress">%1$s of %2$s bytes</string>
+    <string name="model_download_paused">Download paused.</string>
+    <string name="model_download_checking">Checking the file.</string>
+    <string name="model_download_ready">The file is on this phone.</string>
+    <string name="model_download_in_use">In use for dictation.</string>
 
     <string name="model_detail_empty">No model is selected.</string>
     <string name="model_detail_size">Size</string>
@@ -64,6 +75,7 @@
     <string name="model_detail_unavailable">Not available yet.</string>
     <string name="model_detail_bytes">%1$s bytes</string>
     <string name="model_detail_not_real">Not a real model.</string>
+    <string name="model_detail_not_measured">Not measured.</string>
     <string name="action_back">Back</string>
 
     <string name="history_empty">No transcripts yet.</string>
@@ -82,9 +94,9 @@
     <string name="settings_engine_loaded">Speech engine transcribe.cpp %1$s</string>
     <string name="settings_engine_unloaded">Speech engine is not loaded.</string>
     <string name="settings_licenses">Licenses</string>
-    <string name="settings_licenses_body">AndroidX Compose, Navigation, Lifecycle, DataStore, Room, WorkManager, and Activity, OkHttp, and kotlinx.coroutines, are used under the Apache License 2.0. transcribe.cpp and ggml are used under the MIT License. The VoxLocal application license is MIT. Model weights are not included and keep their own license.</string>
+    <string name="settings_licenses_body">AndroidX Compose, Navigation, Lifecycle, DataStore, Room, WorkManager, and Activity, OkHttp, and kotlinx.coroutines, are used under the Apache License 2.0. transcribe.cpp and ggml are used under the MIT License. The VoxLocal application license is MIT. The speech model weights are Apache-2.0. They are downloaded onto this phone and are not part of the app license.</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation runs on the device and is not sent to a server. The network is used only to download a model file. No real model is listed yet. There is no account.</string>
+    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation runs on the device and is not sent to a server. The network is used only to download the speech model. The file stays on this phone. There is no account.</string>
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_title">Dictation</string>
     <string name="recording_notification_text">The microphone is on.</string>

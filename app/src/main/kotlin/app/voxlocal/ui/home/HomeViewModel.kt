@@ -23,22 +23,28 @@ class HomeViewModel(
     private val dictation: DictationCoordinator? = null,
     private val microphoneGranted: () -> Boolean = { false },
     private val clipboard: TranscriptClipboard? = null,
+    downloadsAvailable: Boolean = false,
 ) : ViewModel() {
     val state: StateFlow<HomeScreenState> = if (dictation == null) {
         activeModelName
-            .map { name -> HomeScreenState.Unavailable.copy(activeModelName = name) }
+            .map { name ->
+                HomeScreenState.Unavailable.copy(
+                    activeModelName = name,
+                    downloadsAvailable = downloadsAvailable,
+                )
+            }
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = HomeScreenState.Unavailable,
+                initialValue = HomeScreenState.Unavailable.copy(downloadsAvailable = downloadsAvailable),
             )
     } else {
         combine(activeModelName, dictation.state) { name, session ->
-            session.toScreen(name)
+            session.toScreen(name, downloadsAvailable)
         }.stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = DictationState.Idle.toScreen(null),
+            initialValue = DictationState.Idle.toScreen(null, downloadsAvailable),
         )
     }
 
@@ -82,11 +88,14 @@ class HomeViewModel(
     }
 }
 
-private fun DictationState.toScreen(activeModelName: String?) = HomeScreenState(
+private fun DictationState.toScreen(
+    activeModelName: String?,
+    downloadsAvailable: Boolean,
+) = HomeScreenState(
     phase = phase,
     activeModelName = activeModelName,
     deliveredText = deliveredText,
-    downloadsAvailable = false,
+    downloadsAvailable = downloadsAvailable,
     transcriptionAvailable = true,
     remainingSeconds = remainingSeconds,
     failure = failure,

@@ -33,7 +33,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * One transfer. The caller holds no socket of its own.
- * A fixture returns before [transport] is opened.
+ * Returns true only when the verified file is in its final path.
+ * A fixture returns false before [transport] is opened.
  */
 class DownloadExecutor internal constructor(
     private val catalog: ModelCatalog,
@@ -47,8 +48,8 @@ class DownloadExecutor internal constructor(
         modelId: ModelId,
         pauseOnCancel: Boolean,
         onProgress: suspend (Long, Long?) -> Unit = { _, _ -> },
-    ) {
-        DownloadLocks.mutex(modelId.value).withLock {
+    ): Boolean {
+        return DownloadLocks.mutex(modelId.value).withLock {
             DownloadLocks.endHandoff(modelId.value)
             try {
                 transfer(modelId, onProgress)
@@ -72,23 +73,23 @@ class DownloadExecutor internal constructor(
         apply(current, event)
     }
 
-    private suspend fun transfer(modelId: ModelId, onProgress: suspend (Long, Long?) -> Unit) {
-        val entry = catalog.find(modelId) ?: return
-        if (entry.isFixture) return
-        var job = jobs.all().firstOrNull { it.modelId == modelId } ?: return
+    private suspend fun transfer(modelId: ModelId, onProgress: suspend (Long, Long?) -> Unit): Boolean {
+        val entry = catalog.find(modelId) ?: return false
+        if (entry.isFixture) return false
+        var job = jobs.all().firstOrNull { it.modelId == modelId } ?: return false
         if (job.state == DownloadState.Paused ||
             job.state == DownloadState.Failed ||
             job.state == DownloadState.NotDownloaded
         ) {
-            job = apply(job, DownloadEvent.Enqueue) ?: return
+            job = apply(job, DownloadEvent.Enqueue) ?: return false
         }
         if (job.state == DownloadState.Queued) {
             val blocked = preconditionFailure(entry)
             if (blocked != null) {
                 apply(job, DownloadEvent.PreconditionsFailed, failure = blocked)
-                return
+                return false
             }
-            job = apply(job, DownloadEvent.TransferStarted) ?: return
+            job = apply(job, DownloadEvent.TransferStarted) ?: return false
             job = job.copy(
                 partialRelativePath = ModelPaths.partialRelative(modelId),
                 finalRelativePath = ModelPaths.finalRelative(modelId),
@@ -96,11 +97,10 @@ class DownloadExecutor internal constructor(
             jobs.saveAll(listOf(job))
         }
         if (job.state == DownloadState.Verifying) {
-            finish(entry, job)
-            return
+            return finish(entry, job)
         }
-        if (job.state != DownloadState.Downloading) return
-        download(entry, job, onProgress)
+        if (job.state != DownloadState.Downloading) return false
+        return download(entry, job, onProgress)
     }
 
     private fun preconditionFailure(entry: CatalogEntry): DownloadError? {
@@ -114,7 +114,7 @@ class DownloadExecutor internal constructor(
         entry: CatalogEntry,
         start: DownloadJob,
         onProgress: suspend (Long, Long?) -> Unit,
-    ) {
+    ): Boolean {
         var job = start
         val partial = files.partial(entry.id)
         partial.parentFile?.mkdirs()
@@ -126,24 +126,29 @@ class DownloadExecutor internal constructor(
         } catch (rejected: IOException) {
             val error = if (rejected.isRedirectRejected()) DownloadError.RedirectRejected else DownloadError.Http
             apply(job, DownloadEvent.TransportFailed, failure = error)
-            return
+            return false
         }
-        opened.use { response ->
+        return opened.use { response ->
             when (response.statusCode) {
                 200, 206 -> writeBody(entry, job, partial, response, range != null, onProgress)
                 404 -> {
                     partial.delete()
                     apply(job, DownloadEvent.TransportFailed, failure = DownloadError.Http)
+                    false
                 }
                 416 -> {
                     if (partial.isFile && partial.length() == entry.sizeBytes) {
-                        job = apply(job, DownloadEvent.BytesComplete) ?: return
+                        job = apply(job, DownloadEvent.BytesComplete) ?: return@use false
                         finish(entry, job)
                     } else {
                         apply(job, DownloadEvent.TransportFailed, failure = DownloadError.Http)
+                        false
                     }
                 }
-                else -> apply(job, DownloadEvent.TransportFailed, failure = DownloadError.Http)
+                else -> {
+                    apply(job, DownloadEvent.TransportFailed, failure = DownloadError.Http)
+                    false
+                }
             }
         }
     }
@@ -155,17 +160,17 @@ class DownloadExecutor internal constructor(
         response: OpenedDownload,
         hadPartial: Boolean,
         onProgress: suspend (Long, Long?) -> Unit,
-    ) {
+    ): Boolean {
         var job = start
         val httpSize = response.totalSize
         if (httpSize == null || httpSize != entry.sizeBytes) {
             partial.delete()
             apply(job, DownloadEvent.TransportFailed, failure = DownloadError.SizeMismatch)
-            return
+            return false
         }
         if (availableBytes() < reserved(httpSize)) {
             apply(job, DownloadEvent.TransportFailed, failure = DownloadError.DiskFull)
-            return
+            return false
         }
         val replace = response.statusCode == 200 && hadPartial
         if (replace) {
@@ -200,35 +205,35 @@ class DownloadExecutor internal constructor(
         } catch (_: IOException) {
             persistProgress(job, partial.length(), httpSize, response.statusCode == 206)
             apply(job, DownloadEvent.TransportFailed, failure = DownloadError.Http)
-            return
+            return false
         }
         job = persistProgress(job, partial.length(), httpSize, response.statusCode == 206)
         onProgress(job.bytesDownloaded, httpSize)
         if (partial.length() != entry.sizeBytes) {
             apply(job, DownloadEvent.TransportFailed, failure = DownloadError.SizeMismatch)
-            return
+            return false
         }
-        job = apply(job, DownloadEvent.BytesComplete) ?: return
-        finish(entry, job)
+        job = apply(job, DownloadEvent.BytesComplete) ?: return false
+        return finish(entry, job)
     }
 
-    private suspend fun finish(entry: CatalogEntry, start: DownloadJob) {
+    private suspend fun finish(entry: CatalogEntry, start: DownloadJob): Boolean {
         val partial = files.partial(entry.id)
         if (!partial.isFile || partial.length() != entry.sizeBytes) {
             apply(start, DownloadEvent.ProcessDied)
-            return
+            return false
         }
         val digest = sha256Hex(partial)
         if (!digest.equals(entry.sha256Hex, ignoreCase = true)) {
             partial.delete()
             apply(start, DownloadEvent.HashMismatch)
-            return
+            return false
         }
         if (!files.promote(entry.id)) {
             apply(start, DownloadEvent.ProcessDied)
-            return
+            return false
         }
-        val saved = apply(start, DownloadEvent.HashMatched) ?: return
+        val saved = apply(start, DownloadEvent.HashMatched) ?: return false
         jobs.saveAll(
             listOf(
                 saved.copy(
@@ -239,6 +244,7 @@ class DownloadExecutor internal constructor(
                 ),
             ),
         )
+        return true
     }
 
     private suspend fun persistProgress(
