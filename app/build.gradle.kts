@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "app.voxlocal"
     compileSdk = libs.versions.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.compileSdkMinor.get().toInt()
     ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {

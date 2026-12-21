@@ -23,7 +23,7 @@ An Activity is a screen with a lifecycle. A Service has no screen. A foreground 
 - `applicationId` and the Kotlin namespace are **`app.voxlocal`**. The owner has no domain. This id is permanent. Changing it later is a new install. Model files and history do not move.
 - App license: **MIT**, chosen 21 December 2026. Prompt 13 adds the root `LICENSE` file. The app license does not license model weights.
 - `minSdk` 29. `targetSdk` 36. ABI `arm64-v8a` only. No 32-bit ABI. `x86_64` only if a later debug-only emulator variant is added on purpose.
-- `compileSdk` 37. The owner accepted this on 21 December 2026. Current stable Compose, from 1.12.0 onward, requires it. `targetSdk` stays 36 so the app does not opt into Android 17 runtime behavior in that change. Play still accepts target 36.
+- `compileSdk` 37 with `compileSdkMinor` 2, so the platform is 37.2. The owner accepted compile SDK 37 on 21 December 2026. Actions run 1 then showed Compose 1.13.1 requires 37.1 or newer and named 37.2. `targetSdk` stays 36 so the app does not opt into Android 17 runtime behavior. Play still accepts target 36.
 
 ## Consequences
 

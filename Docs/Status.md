@@ -12,7 +12,7 @@
 | First speech model | OpenAI Whisper Small, multilingual (whisper-small, not whisper-small.en). File, URL, and SHA-256 are not pinned. |
 | Polish | On-device. Deterministic cleanup ships with the first transcript. The language model is not chosen. No cloud polish. |
 | Test phone | The owner’s personal phone. Marketing name, Android version, and RAM are not copied yet. |
-| Build | `arm64-v8a` only. `minSdk` 29. `targetSdk` 36. `compileSdk` 37. |
+| Build | `arm64-v8a` only. `minSdk` 29. `targetSdk` 36. `compileSdk` 37.2. |
 
 If this file and the baseline disagree, the baseline wins. A contradiction is written here and the pull request stops. It is not redesigned in the same change.
 
@@ -80,7 +80,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Not run. The Windows PC has no Java. The first Linux image build exited 1 because `sdkmanager` in command-line tools 15859902 is deprecated. The second build was stopped after it printed `Package platforms/android-37 not found`. The install script now requests `platforms/android-37.0`. That corrected install has not been run. Actions has not run. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Actions run 1 on `9015901` failed. SDK install succeeded. `:app:checkDebugAarMetadata` failed: Compose 1.13.1 requires compile SDK 37.1 or newer, and the app was on `android-37.0`. No APK was uploaded. https://github.com/mjhr786/voxlocal/actions/runs/50765103384 The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
@@ -91,12 +91,12 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | Android Gradle Plugin | 9.5.3 | Apache-2.0 | Current stable 9.5 patch on the Android Gradle plugin API page, 17 December 2026. 9.6 is still a release candidate and is not used. |
 | Gradle | 9.6.0 | Apache-2.0 | AGP 9.5 release notes: minimum and default Gradle. |
 | JDK | Temurin 17 | GPLv2 with Classpath Exception | AGP 9.5 release notes: JDK 17 minimum and default. |
-| compileSdk | 37 | — | Owner decision, 21 December 2026. Compose 1.12 and later require it. |
+| compileSdk | 37.2 (`compileSdk` 37, `compileSdkMinor` 2) | — | Owner accepted compile SDK 37 on 21 December 2026. Actions run 1 showed Compose 1.13.1 requires 37.1 or newer. The Gradle message names 37.2. AGP 9.5.3 is above the 9.4.0 minimum for API 37.2 on the AGP page updated 17 December 2026. |
 | targetSdk | 36 | — | Unchanged. Play’s target API page, 16 December 2026, requires 36 or higher for a new phone app. |
 | minSdk | 29 | — | Baseline. |
 | NDK | 30.0.16248370 (r30 LTS) | Apache-2.0 | NDK downloads page, 9 December 2026, latest LTS. r31 is a beta. 16 KB alignment by default began in r28. The native milestone still proves it with `llvm-readelf`. |
 | Build-tools | 36.0.0 | — | AGP 9.5 release notes: minimum and default. |
-| Platform | `platforms/android-37.0` | — | `compileSdk` stays 37. `android sdk install` reported that `platforms/android-37` is not a package. The minor package is the one the install script requests. |
+| Platform | `platforms/android-37.2` | — | Actions run 1 installed `platforms/android-37.0` and Gradle rejected it. `platforms/android-37` is not a package. |
 | Command-line tools | 15859902 | — | `commandlinetools-linux-15859902_latest.zip` returned HTTP 200 on 21 December 2026. |
 | Kotlin | 2.5.0 | Apache-2.0 | JetBrains, 2 December 2026. The Compose compiler plugin declares this version. AGP 9.0 through 9.5 aligns its built-in Kotlin to a Compose plugin of 2.2.10 or higher. The `kotlin-android` plugin is not applied. |
 | Compose BOM | 2026.12.00 | Apache-2.0 | Compose setup guide, 16 December 2026. |
@@ -107,12 +107,12 @@ Navigation, Lifecycle, DataStore, Room, KSP, OkHttp, MockWebServer, and WorkMana
 
 ## Challenges
 
-### compileSdk 37, resolved
+### compileSdk 37.2, required by the first Actions build
 
-The baseline originally pinned `compileSdk` 36. The Compose setup guide (16 December 2026) says Compose 1.12.0 and later require `compileSdk` 37 and AGP 9. The owner accepted `compileSdk` 37 on 21 December 2026. `targetSdk` stays 36. The baseline, the plan, and ADR 001 record that split.
+The baseline originally pinned `compileSdk` 36. The owner accepted compile SDK 37 on 21 December 2026, and `targetSdk` stayed 36. Actions run 1 installed `platforms/android-37.0`. `:app:checkDebugAarMetadata` then failed six times: `androidx.compose` 1.13.1 artifacts from BOM `2026.12.00` require compile SDK 37.1 or newer. The task named 37.2 as the example. AGP 9.4.0 is the minimum that supports API 37.2, and this project uses AGP 9.5.3. `compileSdkMinor` is 2. `targetSdk` stays 36. That does not opt the app into Android 17 runtime behavior.
 
-### Command-line SDK install, open until a build succeeds
+### Command-line SDK install
 
-Command-line tools 15859902 prints that `sdkmanager` is deprecated and tells the caller to use `android sdk` instead. The first image build exited 1 on the old `sdkmanager --licenses` step. The install script no longer calls `sdkmanager`. The second build printed `Package platforms/android-37 not found` and was stopped. The script now requests `platforms/android-37.0`, which is the package that matches integer `compileSdk` 37. `targetSdk` stays 36. NDK r30 and build-tools 36.0.0 were not rejected in that log. None of those packages are confirmed until `android sdk install` exits 0 and Gradle runs.
+Command-line tools 15859902 deprecates `sdkmanager`. The install script uses `android sdk install`. Actions run 1 completed that step, then Gradle compiled against `android-37.0`, so that package, build-tools 36.0.0, and platform-tools were present. The script now requests `platforms/android-37.2`. The next Actions run is the check that this platform installs and that the APK task passes.
 
 No other settled decision is challenged. iOS, Kotlin Multiplatform, an Accessibility Service, a cloud model, and a floating bubble stay out.

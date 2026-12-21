@@ -29,7 +29,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ env.ANDROID_HOME }}
-          key: android-sdk-cmdline-15859902-platform-37.0-build-tools-36.0.0-ndk-30.0.16248370
+          key: android-sdk-cmdline-15859902-platform-37.2-build-tools-36.0.0-ndk-30.0.16248370
 
       - name: Install Android command-line SDK
         run: bash .devcontainer/install-android-sdk.sh

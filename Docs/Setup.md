@@ -38,4 +38,4 @@ The first screen shows the name and the tagline. It does not record audio. Micro
 
 ## What is pinned
 
-Exact versions and the document each one came from are in `Docs/Status.md`. `compileSdk` is 37. `targetSdk` is 36. `minSdk` is 29. The ABI filter is `arm64-v8a` only. A 32-bit phone cannot install the APK.
+Exact versions and the document each one came from are in `Docs/Status.md`. `compileSdk` is 37.2. `targetSdk` is 36. `minSdk` is 29. The ABI filter is `arm64-v8a` only. A 32-bit phone cannot install the APK.

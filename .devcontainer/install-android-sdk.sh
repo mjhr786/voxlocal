@@ -26,9 +26,10 @@ if [[ ! -x "${ANDROID}" ]]; then
     rm -rf "${work}"
 fi
 
-# compileSdk 37 installs as platforms/android-37.0. There is no platforms/android-37 package.
+# compileSdk 37.2. There is no platforms/android-37 package.
+# Compose 1.13.1 rejects android-37.0 and requires 37.1 or newer.
 "${ANDROID}" --sdk="${SDK_ROOT}" sdk install \
-    "platforms/android-37.0" \
+    "platforms/android-37.2" \
     "build-tools/36.0.0" \
     "platform-tools" \
     "ndk/30.0.16248370"

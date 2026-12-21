@@ -937,7 +937,7 @@ Pin exact versions in the pull request that creates the build, after reading cur
 
 - The Android Gradle Plugin release notes, for a version greater than or equal to 8.5.1, and the JDK that plugin supports.
 - The NDK release notes, for a version greater than or equal to r28, which links 16 KB-aligned ELF by default. Confirm that default. Do not pass a 4 KB max page size.
-- `android sdk list` for the real package ids of platform 37, one build-tools package, and that NDK. Command-line tools 15859902 deprecates `sdkmanager`; `android sdk install` is the command in that package. Slash package paths are the form the install script uses. `platforms/android-37` is not a package; integer `compileSdk` 37 uses `platforms/android-37.0`. Install that platform, build-tools, platform-tools, and the NDK only. No emulator system images.
+- `android sdk list` for the real package ids of platform 37.2, one build-tools package, and that NDK. Command-line tools 15859902 deprecates `sdkmanager`; `android sdk install` is the command in that package. Slash package paths are the form the install script uses. `platforms/android-37` is not a package. Compose 1.13.1 rejects `platforms/android-37.0`. Install `platforms/android-37.2`, build-tools, platform-tools, and the NDK only. No emulator system images.
 - Library versions and licenses for Compose BOM, Navigation, Lifecycle, DataStore, Room, KSP, OkHttp, MockWebServer, Coroutines, and WorkManager. Prefer the current stable line. Record each version and license in `Docs/Status.md` or the version catalog.
 
 Sketch, with tokens rather than fake patches:
@@ -946,6 +946,7 @@ Sketch, with tokens rather than fake patches:
 android {
     namespace = "app.voxlocal"
     compileSdk = 37
+    compileSdkMinor = 2
     defaultConfig {
         applicationId = "app.voxlocal"
         minSdk = 29
@@ -1502,7 +1503,7 @@ Prompt 0 is standing rules for the agent. It is not a pull request. Prompt 12 is
 - **Maps to:** Prompt 2
 - **Depends on:** PR 1
 - **Files:** `.devcontainer/**`, `.github/workflows/android.yml`, `.gitignore`, `gradle/libs.versions.toml`, Gradle wrapper, `settings.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, a blank Compose `MainActivity`, `Docs/Setup.md`, an update to `Docs/Status.md`
-- **Description:** Linux dev container, 8 cores and 16 GB when the plan allows, command-line SDK only. Pin AGP at or above 8.5.1, NDK at or above r28, and the JDK that AGP’s current docs require, after checking those docs. `compileSdk` 37, `targetSdk` 36, `minSdk` 29. The owner accepted `compileSdk` 37 on 21 December 2026 because current stable Compose requires it. Do not raise `targetSdk` in that change. `namespace` and `applicationId` are `app.voxlocal`. Do not substitute another id. `app_name` is `VoxLocal`. A `tagline` string resource is `Voice AI. Completely on-device.` `abiFilters` is `arm64-v8a`. `useLegacyPackaging` false. The blank manifest sets `android:allowBackup="false"`. No emulator packages, no release secrets, no machine-specific paths. The workflow runs `./gradlew :app:assembleDebug :app:testDebugUnitTest`, caches Gradle, and uploads the APK and test results. `Docs/Setup.md` explains how to open the Codespace and sideload the APK from the phone browser without adb. Record the real command result in `Docs/Status.md`.
+- **Description:** Linux dev container, 8 cores and 16 GB when the plan allows, command-line SDK only. Pin AGP at or above 8.5.1, NDK at or above r28, and the JDK that AGP’s current docs require, after checking those docs. `compileSdk` 37.2, `targetSdk` 36, `minSdk` 29. The owner accepted compile SDK 37 on 21 December 2026 because current stable Compose requires it. Actions run 1 required minor 2. Do not raise `targetSdk` in that change. `namespace` and `applicationId` are `app.voxlocal`. Do not substitute another id. `app_name` is `VoxLocal`. A `tagline` string resource is `Voice AI. Completely on-device.` `abiFilters` is `arm64-v8a`. `useLegacyPackaging` false. The blank manifest sets `android:allowBackup="false"`. No emulator packages, no release secrets, no machine-specific paths. The workflow runs `./gradlew :app:assembleDebug :app:testDebugUnitTest`, caches Gradle, and uploads the APK and test results. `Docs/Setup.md` explains how to open the Codespace and sideload the APK from the phone browser without adb. Record the real command result in `Docs/Status.md`.
 
 ### PR 3 — App shell and empty screens
 

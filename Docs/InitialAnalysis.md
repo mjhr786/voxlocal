@@ -120,7 +120,7 @@ Mobile MVP uses tap to start and tap to stop. Handy’s hold-to-talk shortcut ha
 | App license | **MIT**, chosen by the owner on 21 December 2026. Model weights keep their own license |
 | First speech model | **OpenAI Whisper Small**, multilingual. One GGUF through transcribe.cpp. The file, URL, and SHA-256 are pinned only after the phone measurement |
 | Test phone | The owner’s personal phone. Marketing name, Android version, and RAM are copied from that device when the checklist is filled |
-| Versions | `compileSdk` 37, `targetSdk` 36, `minSdk` 29. The owner accepted `compileSdk` 37 on 21 December 2026 because current stable Compose requires it. `targetSdk` stays 36, which is the Play behavior level. AGP at least 8.5.1. NDK at least r28. JDK version is whatever that AGP supports. Exact pins live in `gradle/libs.versions.toml` |
+| Versions | `compileSdk` 37.2, `targetSdk` 36, `minSdk` 29. The owner accepted compile SDK 37 on 21 December 2026 because current stable Compose requires it, and Actions run 1 moved the minor to 2. `targetSdk` stays 36, which is the Play behavior level. AGP at least 8.5.1, and 9.4.0 or newer for API 37.2. NDK at least r28. JDK version is whatever that AGP supports. Exact pins live in `gradle/libs.versions.toml` |
 | ABI | `arm64-v8a` for phone builds. `x86_64` only in a debug variant if an emulator is ever added. No 32-bit ABIs |
 | CI | Unit tests on every change. Native 16 KB alignment check once `.so` files exist. No emulator gate |
 
@@ -529,7 +529,7 @@ Requirements:
 
 1. `.devcontainer` for a Linux environment with at least 8 cores and 16 GB when the host plan allows it.
 2. Install a pinned JDK that matches the pinned Android Gradle Plugin, plus Android command-line tools, one compile SDK platform, build-tools, and the NDK. Verify current package names. Do not install emulator images.
-3. `compileSdk` 37, `targetSdk` 36, `minSdk` 29, AGP 8.5.1 or newer, NDK r28 or newer, Kotlin, and the Gradle wrapper. Pin exact versions in version control. `compileSdk` 37 is the owner’s decision from 21 December 2026. Do not raise `targetSdk` in that same change.
+3. `compileSdk` 37.2, `targetSdk` 36, `minSdk` 29, AGP 8.5.1 or newer (9.4.0 or newer for API 37.2), NDK r28 or newer, Kotlin, and the Gradle wrapper. Pin exact versions in version control. Compile SDK 37 is the owner’s decision from 21 December 2026. Minor 2 is required by Compose 1.13.1. Do not raise `targetSdk` in that change.
 4. A blank Compose activity so the build has a real module. `applicationId` and namespace are `app.voxlocal`. The launcher label is VoxLocal. Add a string resource for the tagline: Voice AI. Completely on-device.
 5. `.gitignore` for builds, `.gradle`, `local.properties`, keystores, `.cxx`, and model files.
 6. A GitHub Actions workflow that runs unit tests, assembles the debug APK, and uploads the APK and test results. Cache Gradle. No emulator.
