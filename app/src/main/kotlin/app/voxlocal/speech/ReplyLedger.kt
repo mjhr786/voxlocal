@@ -54,7 +54,7 @@ internal class ReplyLedger {
     private fun markReady(slot: Slot): Boolean {
         if (slot.suppressed || slot.terminal || slot.ready) return false
         slot.ready = true
-        true
+        return true
     }
 
     /** Marks the terminal attempt. Delivery is recorded only after the caller accepts it. */
