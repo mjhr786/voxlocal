@@ -5,6 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -105,7 +106,7 @@ class ShellScreenTest {
             }
         }
         compose.onNodeWithText("Idle").assertIsDisplayed()
-        compose.onNodeWithText("Microphone").assertIsEnabled()
+        compose.onNodeWithText("Microphone").performScrollTo().assertIsEnabled()
         compose.onNodeWithText("Transcription is not available yet.").assertDoesNotExist()
         compose.onNodeWithText("Downloads are not available yet.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Transcribe").assertDoesNotExist()
