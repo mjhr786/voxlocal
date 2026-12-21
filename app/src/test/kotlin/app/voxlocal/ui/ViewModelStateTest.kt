@@ -6,10 +6,25 @@ import app.voxlocal.FakeSettingsRepository
 import app.voxlocal.IdleDownloadCoordinator
 import app.voxlocal.VoxLocalViewModelFactory
 import app.voxlocal.data.catalog.FixtureCatalog
+import app.voxlocal.domain.history.HistoryEntry
+import app.voxlocal.domain.history.HistoryId
+import app.voxlocal.domain.history.HistoryRepository
+import app.voxlocal.domain.history.NewHistoryEntry
+import app.voxlocal.domain.history.TranscriptClipboard
 import app.voxlocal.domain.model.FixtureSpec
+import app.voxlocal.domain.model.ModelId
 import app.voxlocal.domain.screen.HistoryScreenState
 import app.voxlocal.domain.screen.HomePhase
 import app.voxlocal.domain.screen.HomeScreenState
+import app.voxlocal.domain.session.CloseReason
+import app.voxlocal.domain.session.DictationCoordinator
+import app.voxlocal.domain.session.DictationState
+import app.voxlocal.domain.session.InsertionOutcome
+import app.voxlocal.domain.session.PendingMic
+import app.voxlocal.domain.session.SessionOrigin
+import app.voxlocal.domain.session.StartRequest
+import app.voxlocal.domain.session.StartResult
+import app.voxlocal.domain.text.PolishMode
 import app.voxlocal.ui.history.HistoryViewModel
 import app.voxlocal.ui.home.HomeViewModel
 import app.voxlocal.ui.models.ModelDetailViewModel
@@ -20,7 +35,9 @@ import app.voxlocal.ui.shell.AppViewModel
 import app.voxlocal.ui.shell.StartGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -145,6 +162,104 @@ class ViewModelStateTest {
             factory.create(ViewModel::class.java)
         }
     }
+
+    @Test
+    fun wiredHomeStartsStopsAndCopiesThroughTheCoordinator() = runTest {
+        val dictation = ScriptedDictation()
+        val copied = mutableListOf<String>()
+        val names = MutableStateFlow<String?>("Example speech")
+        val granted = true
+        val viewModel = HomeViewModel(
+            activeModelName = names,
+            dictation = dictation,
+            microphoneGranted = { granted },
+            clipboard = copyingClipboard(copied),
+        )
+        backgroundScope.launch { viewModel.state.collect {} }
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.transcriptionAvailable)
+        assertEquals(HomePhase.Idle, viewModel.state.value.phase)
+        assertEquals("Example speech", viewModel.state.value.activeModelName)
+        assertFalse(viewModel.state.value.downloadsAvailable)
+
+        viewModel.onMicrophoneTapped()
+        advanceUntilIdle()
+        val request = dictation.starts.single()
+        assertEquals(SessionOrigin.InApp, request.origin)
+        assertTrue(request.permissionGranted)
+        assertFalse(request.secretField)
+        assertTrue(request.hasInputConnection)
+
+        dictation.publish(dictation.state.value.copy(phase = HomePhase.Starting))
+        advanceUntilIdle()
+        viewModel.onMicrophoneTapped()
+        advanceUntilIdle()
+        assertEquals(1, dictation.starts.size)
+
+        dictation.publish(
+            DictationState(
+                phase = HomePhase.Recording,
+                deliveredText = "",
+                failure = null,
+                remainingSeconds = 59,
+                closeReason = null,
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(59, viewModel.state.value.remainingSeconds)
+        viewModel.onMicrophoneTapped()
+        advanceUntilIdle()
+        assertEquals(1, dictation.stops)
+
+        dictation.publish(
+            DictationState(
+                phase = HomePhase.Completed,
+                deliveredText = "hello ",
+                failure = null,
+                remainingSeconds = null,
+                closeReason = CloseReason.UserStop,
+            ),
+        )
+        advanceUntilIdle()
+        viewModel.onCopyTapped()
+        assertEquals(listOf("hello "), copied)
+        viewModel.onCancelTapped()
+        advanceUntilIdle()
+        assertEquals(1, dictation.cancels)
+    }
+
+    @Test
+    fun historyListsARowAndDeletesIt() = runTest {
+        val history = ListingHistory()
+        val copied = mutableListOf<String>()
+        val viewModel = HistoryViewModel(history, copyingClipboard(copied))
+        backgroundScope.launch { viewModel.state.collect {} }
+        val id = history.append(
+            NewHistoryEntry(
+                transcript = "hello",
+                deliveredText = "hello ",
+                polishMode = PolishMode.Deterministic,
+                modelId = ModelId("speech-1"),
+                polishModelId = null,
+                durationMs = 1_000,
+                asrDurationMs = 10,
+                polishDurationMs = 1,
+                language = "en",
+                insertionOutcome = InsertionOutcome.NotRequested,
+                origin = SessionOrigin.InApp,
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(1, viewModel.state.value.entryCount)
+        assertTrue(viewModel.state.value.canDeleteAll)
+        assertEquals("hello ", viewModel.state.value.entries.single().deliveredText)
+        viewModel.onCopy("hello ")
+        assertEquals(listOf("hello "), copied)
+        viewModel.onDelete(id.value)
+        advanceUntilIdle()
+        assertEquals(0, viewModel.state.value.entryCount)
+        assertFalse(viewModel.state.value.canDeleteAll)
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -157,5 +272,88 @@ class MainDispatcherRule : TestWatcher() {
 
     override fun finished(description: Description) {
         Dispatchers.resetMain()
+    }
+}
+
+private fun copyingClipboard(copied: MutableList<String>) = object : TranscriptClipboard {
+    override fun copy(text: String) {
+        copied += text
+    }
+
+    override fun clearIfReturning() = Unit
+
+    override fun clearForNextTake() = Unit
+}
+
+private class ScriptedDictation : DictationCoordinator {
+    private val snapshot = MutableStateFlow(DictationState.Idle)
+    override val state: StateFlow<DictationState> = snapshot
+    override val pendingMic: StateFlow<PendingMic?> = MutableStateFlow(null)
+    override val permissionPrompt: StateFlow<Boolean> = MutableStateFlow(false)
+    val starts = mutableListOf<StartRequest>()
+    var stops: Int = 0
+    var cancels: Int = 0
+
+    fun publish(value: DictationState) {
+        snapshot.value = value
+    }
+
+    override suspend fun start(request: StartRequest): StartResult {
+        starts += request
+        return StartResult.Accepted
+    }
+
+    override suspend fun stop() {
+        stops += 1
+    }
+
+    override suspend fun cancel() {
+        cancels += 1
+    }
+
+    override fun acknowledgeMic(sessionId: String) = Unit
+
+    override fun acknowledgePermission() = Unit
+}
+
+private class ListingHistory : HistoryRepository {
+    private val rows = mutableListOf<HistoryEntry>()
+    private val updates = MutableStateFlow<List<HistoryEntry>>(emptyList())
+
+    override fun observeAll(): Flow<List<HistoryEntry>> = updates
+
+    override suspend fun get(id: HistoryId): HistoryEntry? = rows.find { it.id == id }
+
+    override suspend fun append(entry: NewHistoryEntry): HistoryId {
+        val id = HistoryId("row-${rows.size + 1}")
+        rows += HistoryEntry(
+            id = id,
+            createdAtEpochMs = 0,
+            transcript = entry.transcript,
+            deliveredText = entry.deliveredText,
+            polishMode = entry.polishMode,
+            modelId = entry.modelId,
+            polishModelId = entry.polishModelId,
+            durationMs = entry.durationMs,
+            asrDurationMs = entry.asrDurationMs,
+            polishDurationMs = entry.polishDurationMs,
+            language = entry.language,
+            insertionOutcome = entry.insertionOutcome,
+            origin = entry.origin,
+        )
+        updates.value = rows.toList()
+        return id
+    }
+
+    override suspend fun updateOutcome(id: HistoryId, outcome: InsertionOutcome) = Unit
+
+    override suspend fun delete(id: HistoryId) {
+        rows.removeAll { it.id == id }
+        updates.value = rows.toList()
+    }
+
+    override suspend fun deleteAll() {
+        rows.clear()
+        updates.value = emptyList()
     }
 }

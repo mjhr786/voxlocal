@@ -44,7 +44,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Models and Model detail screenshots match the speech fixture. |
 | 5 | Durable downloader, tested against a fake server | Done on 21 December 2026. Actions passed. The phone kill-and-resume check has not been run. |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Actions passed on 21 December 2026. The arm64 library is 16 KB aligned. The phone has not loaded it. Speed is unmeasured. No catalog row. |
-| 7 | In-app recording produces a transcript on a phone | Not started |
+| 7 | In-app recording produces a transcript on a phone | Code is in the repo. The phone transcript has not been seen. The milestone stays open. Untrimmed audio is what ships. Voice-activity detection is a follow-up. Actions has not been recorded. |
 | 8 | System voice-input paths return that transcript | Not started |
 | 9 | Voice keyboard, clipboard fallback, setup instructions | Not started |
 | 10 | Privacy and lifecycle fixes | Not started |
@@ -97,6 +97,13 @@ The Models screen still says “Downloads are not available yet.” There is no 
 - [x] No catalog row was added. `Docs/adr/007-first-asr-model.md` does not exist. No GGUF URL, size, or SHA-256 was added. The 1500 ms stop-to-text figure stays a target.
 
 The speech binding is transcribe.cpp 0.6.0, commit `fcdf11ce393741db1bf7a84c9d3b6d74c6684866`, CPU only, `GGML_NATIVE` off, `armv8-a`. The version string comes from the library. VAD is not in this change. `UnavailableSpeechEngine` stays the test fallback. Production uses one `TranscribeCppEngine` as the speech engine and as the inference gate. Startup loads a model only when one non-fixture Active speech file exists. None exists, so startup load is a no-op. Settings shows “Speech engine is not loaded.” until the phone loads the library, and then “Speech engine transcribe.cpp” plus the library version. Transcription stays unavailable. Downloads stay unavailable. There is no Download button. The manifest still has no `RECORD_AUDIO` permission and no microphone foreground-service type. JNI keep rules are in `app/proguard-rules.pro`. Minify stays off. The workflow timeout is 90 minutes.
+
+## Prompt 7
+
+The in-app recorder is in the repo. After onboarding, Home can ask for the microphone when Microphone is tapped. No speech model file is resident, so that tap fails with no model loaded and does not open the microphone. The capture path keeps the whole clip. Voice-activity detection is a follow-up. The phone has not shown a transcript. This milestone stays open. Actions has not been recorded for this change. Speed stays unmeasured.
+
+- [ ] Airplane-mode in-app dictation has been seen on a phone.
+- [ ] Actions has recorded `./gradlew :app:assembleDebug :app:testDebugUnitTest` and `tools/check_elf_alignment.sh` for this change.
 
 ## MVP acceptance
 
@@ -152,7 +159,7 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | WorkManager | 2.12.0 | Apache-2.0 | WorkManager release notes, 23 September 2026, latest stable. Not expedited. The unattended job requires a connected network. |
 | transcribe.cpp | 0.6.0 (`fcdf11ce393741db1bf7a84c9d3b6d74c6684866`) | MIT | Source tarball pinned in `app/src/main/cpp/CMakeLists.txt`. ggml is the vendored tree in that tarball, upstream commit `2ca32666e16586ff4e8008b8c92f2e534b8e4f51`, also MIT. CPU only. No model file. |
 
-`active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is bound, and no speech file is resident. Startup repair pauses a dead transfer and enqueues unattended work for a non-fixture `Paused` / `ProcessDeath` row. A user pause is not resumed. The manifest has `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It has no `RECORD_AUDIO` permission and no microphone foreground-service type. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum. No real model URL is pinned. Prompt 6 compiled on Actions. The phone has not loaded the library, and speed is unmeasured.
+`active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is bound, and no speech file is resident. Startup repair pauses a dead transfer and enqueues unattended work for a non-fixture `Paused` / `ProcessDeath` row. A user pause is not resumed. The manifest has `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, and `RECORD_AUDIO`. `RecorderService` is not exported and its foreground type is microphone. The download service stays `dataSync`. No speech model file is resident, so a microphone tap fails with no model loaded and does not open the microphone. Prompt 7 records the whole clip. Voice-activity detection is a follow-up. The phone transcript has not been seen, and this milestone stays open. Actions has not been recorded for Prompt 7. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum. No real model URL is pinned. Prompt 6 compiled on Actions. The phone has not loaded the library, and speed is unmeasured.
 
 ## Challenges
 

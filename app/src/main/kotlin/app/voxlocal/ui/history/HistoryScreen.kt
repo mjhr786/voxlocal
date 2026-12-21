@@ -27,13 +27,20 @@ fun HistoryRoute(
     viewModel: HistoryViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HistoryScreen(state = state, onDeleteAll = viewModel::onDeleteAll)
+    HistoryScreen(
+        state = state,
+        onDeleteAll = viewModel::onDeleteAll,
+        onDelete = viewModel::onDelete,
+        onCopy = viewModel::onCopy,
+    )
 }
 
 @Composable
 fun HistoryScreen(
     state: HistoryScreenState,
     onDeleteAll: () -> Unit,
+    onDelete: (String) -> Unit = {},
+    onCopy: (String) -> Unit = {},
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -48,6 +55,18 @@ fun HistoryScreen(
                 text = stringResource(R.string.history_empty),
                 style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        state.entries.forEach { entry ->
+            Text(
+                text = entry.deliveredText,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            TextButton(onClick = { onCopy(entry.deliveredText) }) {
+                Text(text = stringResource(R.string.action_copy))
+            }
+            TextButton(onClick = { onDelete(entry.id) }) {
+                Text(text = stringResource(R.string.action_delete))
+            }
         }
         TextButton(
             onClick = { confirming = true },

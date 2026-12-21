@@ -18,10 +18,15 @@ class VoxLocalViewModelFactory(
         val model = when (modelClass) {
             AppViewModel::class.java -> AppViewModel(graph.settingsRepository)
             OnboardingViewModel::class.java -> OnboardingViewModel(graph.settingsRepository)
-            HomeViewModel::class.java -> HomeViewModel(graph.models.activeDisplayName)
+            HomeViewModel::class.java -> HomeViewModel(
+                activeModelName = graph.models.activeDisplayName,
+                dictation = graph.dictation,
+                microphoneGranted = graph.microphoneGranted,
+                clipboard = graph.clipboard,
+            )
             ModelsViewModel::class.java -> ModelsViewModel(graph.catalog)
             ModelDetailViewModel::class.java -> ModelDetailViewModel(graph.catalog)
-            HistoryViewModel::class.java -> HistoryViewModel()
+            HistoryViewModel::class.java -> HistoryViewModel(graph.history, graph.clipboard)
             SettingsViewModel::class.java -> SettingsViewModel(
                 graph.settingsRepository,
                 graph.engineLabel,

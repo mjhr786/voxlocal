@@ -32,7 +32,7 @@ An Android App Bundle is not a sideload format. Use the debug APK.
 3. If Android asks, allow that browser or the Files app to install unknown apps.
 4. Confirm the launcher name is VoxLocal.
 
-The first screen shows the name and the tagline. It does not record audio. Microphone permission, models, and dictation arrive in later milestones.
+Onboarding shows the name and the tagline and does not record. After Continue, Home can ask for the microphone when Microphone is tapped. No speech model is installed, so that tap fails with no model loaded and does not open the microphone. A transcript on the phone is still unchecked.
 
 `versionName` is `0.1.0` for this shell. The release pull request sets the store version.
 

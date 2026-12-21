@@ -64,9 +64,22 @@ class ArchitectureBoundaryTest {
                 assertFalse(file.path, folded.contains("httpurlconnection"))
                 assertFalse(file.path, folded.contains("java.net.url"))
                 assertFalse(file.path, folded.contains("fallbacktodestructivemigration"))
+            }
+
+        listOf("data", "domain", "ui").forEach { pkg ->
+            kotlinFiles(main.resolve("kotlin/app/voxlocal/$pkg")).forEach { file ->
+                val text = file.readText()
                 assertFalse(file.path, text.contains("RECORD_AUDIO"))
                 assertFalse(file.path, text.contains("FOREGROUND_SERVICE_MICROPHONE"))
+                assertFalse(file.path, text.contains("AudioRecord"))
+                assertFalse(file.path, text.contains("RecorderService"))
             }
+        }
+        listOf("domain", "ui").forEach { pkg ->
+            kotlinFiles(main.resolve("kotlin/app/voxlocal/$pkg")).forEach { file ->
+                assertFalse(file.path, file.readText().contains("startForegroundService"))
+            }
+        }
 
         val client = main.resolve("kotlin/app/voxlocal/data/download/OkHttpDownloadClient.kt").readText()
         assertTrue(client.contains("fun createProductionClient(versionName: String)"))
@@ -119,14 +132,18 @@ class ArchitectureBoundaryTest {
         assertTrue(manifest.contains("tools:node=\"merge\""))
         assertTrue(manifest.contains(".data.download.ModelDownloadService"))
         assertTrue(manifest.contains("android:foregroundServiceType=\"dataSync\""))
-        assertFalse(manifest.contains("RECORD_AUDIO"))
+        assertTrue(manifest.contains("android.permission.RECORD_AUDIO"))
+        assertTrue(manifest.contains("android.permission.FOREGROUND_SERVICE_MICROPHONE"))
+        assertTrue(manifest.contains("android:name=\".speech.RecorderService\""))
+        assertTrue(manifest.contains("android:foregroundServiceType=\"microphone\""))
+        assertTrue(manifest.contains("android:exported=\"false\""))
 
         val database = main.resolve("kotlin/app/voxlocal/data/db/AppDatabase.kt").readText()
         assertTrue(database.contains("exportSchema = true"))
         assertTrue(database.contains("version = 1"))
         val history = main.resolve("kotlin/app/voxlocal/data/db/HistoryDao.kt").readText()
-        assertFalse(history.contains("@Insert"))
-        assertFalse(history.contains("INSERT"))
+        assertTrue(history.contains("@Insert"))
+        assertFalse(history.contains("INSERT INTO"))
 
         val catalog = main.resolve("kotlin/app/voxlocal/data/catalog/FixtureCatalog.kt").readText()
         assertTrue(catalog.contains("isFixture = true"))
@@ -144,6 +161,24 @@ class ArchitectureBoundaryTest {
         kotlinFiles(main.resolve("kotlin/app/voxlocal/ui")).forEach { file ->
             assertFalse(file.path, file.readText().contains("example.invalid"))
         }
+    }
+
+    @Test
+    fun speechDoesNotImportUiDataOrEngine() {
+        val speech = sourceRoot().resolve("main/kotlin/app/voxlocal/speech")
+        assertTrue(speech.isDirectory)
+        kotlinFiles(speech).forEach { file ->
+            file.readLines().forEach { line ->
+                assertFalse(file.path + ": " + line, line.startsWith("import app.voxlocal.ui"))
+                assertFalse(file.path + ": " + line, line.startsWith("import app.voxlocal.data"))
+                assertFalse(file.path + ": " + line, line.startsWith("import app.voxlocal.engine"))
+            }
+            val text = file.readText()
+            assertFalse(file.path, text.contains("llama"))
+        }
+        val worker = sourceRoot().resolve("main/kotlin/app/voxlocal/data/download/DownloadResumeWorker.kt").readText()
+        assertFalse(worker.contains("RecorderService"))
+        assertFalse(worker.contains("RECORD_AUDIO"))
     }
 
     @Test

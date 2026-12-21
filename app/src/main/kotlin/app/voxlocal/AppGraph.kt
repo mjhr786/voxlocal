@@ -1,8 +1,12 @@
 package app.voxlocal
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import app.voxlocal.data.catalog.FixtureCatalog
 import app.voxlocal.data.catalog.RoomDownloadCoordinator
+import app.voxlocal.data.catalog.RoomHistoryRepository
 import app.voxlocal.data.catalog.RoomModelRepository
 import app.voxlocal.data.db.AppDatabase
 import app.voxlocal.data.download.DownloadExecutor
@@ -11,17 +15,30 @@ import app.voxlocal.data.download.InteractiveDownload
 import app.voxlocal.data.download.OkHttpDownloadClient
 import app.voxlocal.data.download.WorkManagerResume
 import app.voxlocal.data.download.createProductionClient
+import app.voxlocal.data.files.AudioCache
 import app.voxlocal.data.files.ManagedModelFiles
 import app.voxlocal.data.files.NoBackupModelFileStore
 import app.voxlocal.data.settings.DataStoreSettingsRepository
 import app.voxlocal.data.settings.settingsDataStore
+import app.voxlocal.domain.audio.PcmStore
 import app.voxlocal.domain.download.DownloadCoordinator
 import app.voxlocal.domain.engine.SpeechRecognitionEngine
+import app.voxlocal.domain.history.HistoryRepository
+import app.voxlocal.domain.history.NoClipboard
+import app.voxlocal.domain.history.TranscriptClipboard
 import app.voxlocal.domain.model.ModelCatalog
 import app.voxlocal.domain.model.SystemEpochClock
+import app.voxlocal.domain.session.DictationCoordinator
 import app.voxlocal.domain.settings.SettingsRepository
 import app.voxlocal.engine.TranscribeCppEngine
 import app.voxlocal.engine.UnavailableSpeechEngine
+import app.voxlocal.engine.UnavailableTextPolish
+import app.voxlocal.speech.InProcessDictation
+import app.voxlocal.speech.RecorderHost
+import app.voxlocal.speech.SystemElapsedClock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -35,6 +52,12 @@ class AppGraph(
     val models: DownloadCoordinator,
     val downloads: DownloadRuntime? = null,
     val engine: SpeechRecognitionEngine = UnavailableSpeechEngine(),
+    val history: HistoryRepository? = null,
+    val pcm: PcmStore? = null,
+    val dictation: DictationCoordinator? = null,
+    val recorder: RecorderHost? = null,
+    val clipboard: TranscriptClipboard = NoClipboard,
+    val microphoneGranted: () -> Boolean = { false },
 ) {
     private val engineLabelState = MutableStateFlow<String?>(null)
     val engineLabel: StateFlow<String?> = engineLabelState
@@ -59,6 +82,20 @@ class AppGraph(
             val files = ManagedModelFiles(root)
             val store = NoBackupModelFileStore(root)
             val engine = TranscribeCppEngine()
+            val history = RoomHistoryRepository(database, SystemEpochClock)
+            val pcm = AudioCache(context.cacheDir)
+            val clipboard = AndroidTranscriptClipboard(context)
+            val dictation = InProcessDictation(
+                engine = engine,
+                gate = engine,
+                polish = UnavailableTextPolish(settings, SystemElapsedClock),
+                history = history,
+                settings = settings,
+                pcm = pcm,
+                elapsed = SystemElapsedClock,
+                clipboard = clipboard,
+                scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            )
             val residency = SpeechResidency(
                 jobs = jobs,
                 catalog = FixtureCatalog,
@@ -96,6 +133,17 @@ class AppGraph(
                 models = coordinator,
                 downloads = runtime,
                 engine = engine,
+                history = history,
+                pcm = pcm,
+                dictation = dictation,
+                recorder = dictation,
+                clipboard = clipboard,
+                microphoneGranted = {
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.RECORD_AUDIO,
+                    ) == PackageManager.PERMISSION_GRANTED
+                },
             )
         }
     }

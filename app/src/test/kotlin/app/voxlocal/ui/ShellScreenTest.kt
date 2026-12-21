@@ -58,7 +58,9 @@ class ShellScreenTest {
         compose.onNodeWithText(
             "Gboard is expected not to use another app's voice recognition. That has not been checked on this phone.",
         ).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("The microphone is not used yet. Recording is not available in this version.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(
+            "Dictation uses the microphone on this phone. Audio stays on the device. Home asks for permission when you tap Microphone.",
+        ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("System voice input is not available yet. When it is, you choose it in the system settings. This app cannot select it for you.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         assertTrue(continued)
@@ -85,6 +87,27 @@ class ShellScreenTest {
         compose.onNodeWithText("Microphone").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Cancel").assertIsNotEnabled()
         compose.onNodeWithText("Copy").assertIsNotEnabled()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+    }
+
+    @Test
+    fun homeEnablesTheMicrophoneWhenDictationIsWired() {
+        compose.setContent {
+            VoxLocalTheme {
+                HomeScreen(
+                    state = HomeScreenState.Unavailable.copy(transcriptionAvailable = true),
+                    onMicrophone = {},
+                    onCancel = {},
+                    onCopy = {},
+                    onSetup = {},
+                )
+            }
+        }
+        compose.onNodeWithText("Idle").assertIsDisplayed()
+        compose.onNodeWithText("Microphone").assertIsEnabled()
+        compose.onNodeWithText("Transcription is not available yet.").assertDoesNotExist()
+        compose.onNodeWithText("Downloads are not available yet.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Transcribe").assertDoesNotExist()
         compose.onNodeWithText("Download").assertDoesNotExist()
     }

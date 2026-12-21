@@ -1,8 +1,20 @@
 package app.voxlocal.domain.screen
 
-/** The only phase this shell can show. Recording states arrive with the recorder. */
+import app.voxlocal.domain.session.CloseReason
+import app.voxlocal.domain.session.FailReason
+
 enum class HomePhase {
     Idle,
+    Starting,
+    Recording,
+    Stopping,
+    Transcribing,
+    Polishing,
+    Persisting,
+    Inserting,
+    Completed,
+    Cancelled,
+    Failed,
 }
 
 data class HomeScreenState(
@@ -11,6 +23,9 @@ data class HomeScreenState(
     val deliveredText: String,
     val downloadsAvailable: Boolean,
     val transcriptionAvailable: Boolean,
+    val remainingSeconds: Int? = null,
+    val failure: FailReason? = null,
+    val closeReason: CloseReason? = null,
 ) {
     companion object {
         val Unavailable = HomeScreenState(
@@ -71,8 +86,14 @@ data class ModelDetailScreenState(
     }
 }
 
+data class HistoryListItem(
+    val id: String,
+    val deliveredText: String,
+)
+
 data class HistoryScreenState(
     val entryCount: Int,
+    val entries: List<HistoryListItem> = emptyList(),
 ) {
     val canDeleteAll: Boolean get() = entryCount > 0
 
