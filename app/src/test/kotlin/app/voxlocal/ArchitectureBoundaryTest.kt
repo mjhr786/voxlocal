@@ -149,11 +149,17 @@ class ArchitectureBoundaryTest {
         assertTrue(catalog.contains("isFixture = true"))
         assertTrue(catalog.contains("FixtureSpec.URL"))
         assertFalse(catalog.contains("ModelRole.Polish"))
+        val shipping = main.resolve("kotlin/app/voxlocal/data/catalog/ShippingCatalog.kt").readText()
+        assertTrue(shipping.contains("isFixture = false"))
+        assertTrue(shipping.contains("WhisperSmall"))
+        assertTrue(shipping.contains("FixtureCatalog.speech"))
+        assertFalse(shipping.contains("ModelRole.Polish"))
         val entries = main.walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.readText().contains("override val entries") }
             .map { it.name }
+            .sorted()
             .toList()
-        assertEquals(listOf("FixtureCatalog.kt"), entries)
+        assertEquals(listOf("FixtureCatalog.kt", "ShippingCatalog.kt"), entries)
         val sentinel = main.resolve("kotlin/app/voxlocal/domain/model/FixtureSpec.kt").readText()
         assertTrue(sentinel.contains(".invalid"))
         assertTrue(sentinel.contains("f".repeat(64)))

@@ -192,7 +192,10 @@ class ShellScreenTest {
         compose.onNodeWithText("Transcribe").assertDoesNotExist()
         compose.onNodeWithText("huggingface.co").assertDoesNotExist()
         compose.onAllNodes(switchRole()).assertCountEquals(0)
+    }
 
+    @Test
+    fun whisperSmallDetailShowsTheFetchedFileWithoutAUrl() {
         compose.setContent {
             VoxLocalTheme {
                 ModelDetailScreen(state = ShippingCatalog.modelDetailState())
