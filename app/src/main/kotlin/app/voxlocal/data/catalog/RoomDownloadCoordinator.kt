@@ -49,11 +49,14 @@ class RoomDownloadCoordinator(
         val now = clock.nowEpochMs()
         val existing = jobs.all().firstOrNull { it.modelId == modelId }
         val current = existing ?: notDownloadedJob(modelId, now)
-        val transition = DownloadStateMachine.on(current.state, DownloadEvent.Enqueue)
-        if (transition is Transition.Rejected) return CommandResult.Rejected(transition.error)
-        jobs.saveAll(listOf(current.advance(transition, now)))
-        log(modelId, DownloadState.Queued)
-        return CommandResult.Applied
+        when (val transition = DownloadStateMachine.on(current.state, DownloadEvent.Enqueue)) {
+            is Transition.Rejected -> return CommandResult.Rejected(transition.error)
+            is Transition.Applied -> {
+                jobs.saveAll(listOf(current.advance(transition, now)))
+                log(modelId, DownloadState.Queued)
+                return CommandResult.Applied
+            }
+        }
     }
 
     override suspend fun activate(modelId: ModelId): CommandResult {
@@ -121,9 +124,10 @@ class RoomDownloadCoordinator(
         val now = clock.nowEpochMs()
         val all = jobs.all()
         val current = all.firstOrNull { it.modelId == modelId } ?: return reject(modelId, DownloadError.Unknown)
-        val transition = DownloadStateMachine.on(current.state, DownloadEvent.Deactivate, inferenceIdle = true)
-        if (transition is Transition.Rejected) return CommandResult.Rejected(transition.error)
-        val updated = current.advance(transition, now)
+        val updated = when (val transition = DownloadStateMachine.on(current.state, DownloadEvent.Deactivate, inferenceIdle = true)) {
+            is Transition.Rejected -> return CommandResult.Rejected(transition.error)
+            is Transition.Applied -> current.advance(transition, now)
+        }
         jobs.saveAll(listOf(updated))
         if (entry.role == ModelRole.Speech) writeCache(null)
         publish(all.map { if (it.modelId == modelId) updated else it })
@@ -141,10 +145,13 @@ class RoomDownloadCoordinator(
             files.deleteManaged(modelId)
             return CommandResult.Applied
         }
-        val transition = DownloadStateMachine.on(current.state, DownloadEvent.Delete, inferenceIdle = gate.isIdle())
-        if (transition is Transition.Rejected) return CommandResult.Rejected(transition.error)
-        files.deleteManaged(modelId)
-        val updated = current.advance(transition, now)
+        val updated = when (val transition = DownloadStateMachine.on(current.state, DownloadEvent.Delete, inferenceIdle = gate.isIdle())) {
+            is Transition.Rejected -> return CommandResult.Rejected(transition.error)
+            is Transition.Applied -> {
+                files.deleteManaged(modelId)
+                current.advance(transition, now)
+            }
+        }
         jobs.saveAll(listOf(updated))
         if (entry.role == ModelRole.Speech && current.state == DownloadState.Active) writeCache(null)
         publish(all.map { if (it.modelId == modelId) updated else it })
