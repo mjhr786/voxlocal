@@ -40,7 +40,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+/** Session logs go through android.util.Log, so this runs on Robolectric rather than a bare JVM. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class InProcessDictationTest {
     @Test
     fun noModelRejectsWithoutAMicrophoneRequest() = runTest {
