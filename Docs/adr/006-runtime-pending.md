@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Accepted. The speech library is pinned. Prompt 7 records untrimmed audio. The phone loaded the library on 21 December 2026. Settings on the iQOO Neo 6 shows “Speech engine transcribe.cpp 0.6.0”. The phone transcript has not been seen, and speed is unmeasured. |
+| Status | Accepted. The speech library is pinned. Prompt 7 records untrimmed audio. The phone loaded the library on 21 December 2026. Settings on the iQOO Neo 6 shows “Speech engine transcribe.cpp 0.6.0”. The owner reported airplane-mode dictation on 21 December 2026. Speed is unmeasured. |
 | Date | 21 December 2026 |
 | Baseline | [InitialAnalysis.md](../InitialAnalysis.md) |
 
@@ -19,9 +19,9 @@ The test device is the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, with RA
 - The speech port is a session. It accepts PCM frames, finishes to a transcript, and can be cancelled. `partials` exists and stays empty. JNI `nativeTranscribe` is called only from `finish()`. Trim is ignored, so `vadApplied` is false. The dictionary hint is stored and is not passed to the library. There is no one-shot file call.
 - No speech model is resident until the phone downloads one and the row becomes active. Startup load is a no-op until one non-fixture Active speech row has a file. `Docs/adr/007-first-asr-model.md` records the fetched Whisper Small file. That file is not approved. Speed is unmeasured.
 - Polish is a separate port, `TextPolish`. The binding until Prompt 12 is deterministic cleanup. The polish language model is not chosen. llama.cpp is not a dependency yet. No polish URL and no polish checksum exist.
-- The first speech model to measure is OpenAI Whisper Small, multilingual. The fetched file, URL, byte size, card license, and SHA-256 are in `Docs/adr/007-first-asr-model.md`. The phone check has not been run, so the row is downloadable and is not approved.
+- The first speech model to measure is OpenAI Whisper Small, multilingual. The fetched file, URL, byte size, card license, and SHA-256 are in `Docs/adr/007-first-asr-model.md`. The phone downloaded it and the owner reported airplane-mode dictation. No millisecond figure was given, so the row is downloadable and is not approved.
 - Capture, once the recorder exists: `AudioRecord`, `VOICE_RECOGNITION`, 16 kHz mono PCM16, with one 48 kHz retry if 16 kHz does not open. Resample in-process. The 31-tap Hamming filter at a 7600 Hz cutoff is an unmeasured starting point, not a measured anti-alias design. No signal-to-noise claim is made.
-- Prompt 7 records untrimmed audio. The phone transcript has not been seen. Silero trim stays a follow-up. VAD is not in this change. VAD failure falls back to the untrimmed clip.
+- Prompt 7 records untrimmed audio. On 21 December 2026 Home showed one Wi-Fi transcript, and the owner then reported that dictation works in airplane mode. Silero trim stays a follow-up. VAD is not in this change. VAD failure falls back to the untrimmed clip.
 - Speed stays **unmeasured**. The 1500 ms stop-to-text figure is a target. It is not a result. Actions run 50807545115 recorded the build and the 16 KB check. On 21 December 2026 Settings on the iQOO Neo 6 showed “Speech engine transcribe.cpp 0.6.0”, so the phone loaded the library. A JVM test still shows “Speech engine is not loaded.”
 
 ## Consequences

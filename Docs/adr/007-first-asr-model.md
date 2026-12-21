@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Fetched. Not approved. One Wi-Fi transcript was seen. Speed is unmeasured. |
+| Status | Fetched. Not approved. One Wi-Fi transcript was seen, and the owner later reported airplane-mode dictation works. Speed is unmeasured. |
 | Date | 21 December 2026 |
 | Baseline | [InitialAnalysis.md](../InitialAnalysis.md) |
 
@@ -28,12 +28,12 @@ The speech library is transcribe.cpp 0.6.0. The phone loaded that library. No sp
 
 ## Phone
 
-On 21 December 2026 the iQOO Neo 6 downloaded this file through the app and showed it in use. Home then showed Done, Whisper Small, and the transcript “The response is little bit slow.” Model detail showed that transcript line as unavailable because that screen is not a dictation surface. It showed the catalog size, Apache-2.0, multilingual, and memory not measured. The status bar showed Wi-Fi, including traffic on the model screen, so this was not an airplane-mode run. The owner said the response felt a little slow. The screen did not show milliseconds. That feeling is not a real-time factor and it is not a pass or a fail of the 1500 ms target.
+On 21 December 2026 the iQOO Neo 6 downloaded this file through the app and showed it in use. Home then showed Done, Whisper Small, and the transcript “The response is little bit slow.” Model detail showed that transcript line as unavailable because that screen is not a dictation surface. It showed the catalog size, Apache-2.0, multilingual, and memory not measured. The status bar showed Wi-Fi, including traffic on the model screen, so that run was not airplane mode. The owner said the response felt a little slow. The screen did not show milliseconds. Later the same day the owner reported that dictation works in airplane mode and feels fine. No new transcript text was pasted with that report, and no millisecond figure was given. Neither report is a real-time factor, and neither is a pass or a fail of the 1500 ms target.
 
-The decode path after that report still uses this same file. It does not request segment timestamps, it keeps the engine session until the model is unloaded, and it pins the speech thread to the fast CPU cluster when sysfs names that cluster. Those changes are not a measurement.
+The decode path after that report still uses this same file. It does not request segment timestamps, it keeps the engine session until the model is unloaded, and it pins the speech thread to the fast CPU cluster when sysfs names that cluster. Those changes are not a measurement. Actions run 50842116769 on commit `159f779` compiled them on 21 December 2026. 136 tests passed and the 16 KB check passed. The phone has not retried this build.
 
 ## Consequences
 
 - A bad checksum cannot become active. The size in the catalog must match the HTTP size.
 - If a later phone measurement shows the file is slower than speech, or a short clip misses 1500 ms, the next measurement is Whisper Base, then Whisper Tiny, on the same phone. Do not switch family in that change. Do not send audio to a server. The Wi-Fi transcript above is not that measurement.
-- Do not mark milestone 6, 7, or 8 done from this file alone.
+- Do not mark milestone 6 or 8 done from this file. Milestone 7’s airplane check is the owner’s 21 December 2026 report, not a speed approval of this file.
