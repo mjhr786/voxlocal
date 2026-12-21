@@ -18,6 +18,7 @@ enum class LogCode(val level: LogLevel) {
     EngineLoadFailed(LogLevel.Warn),
     SessionTransition(LogLevel.Info),
     SessionFailed(LogLevel.Warn),
+    SpeechComputed(LogLevel.Info),
     CaptureOpened(LogLevel.Info),
     CaptureClosed(LogLevel.Info),
     CaptureDuck(LogLevel.Info),

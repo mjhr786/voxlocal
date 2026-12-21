@@ -438,7 +438,16 @@ class InProcessDictation(
         if (shouldDrop()) return
         val asrDuration = (elapsed.elapsedRealtime() - started).coerceAtLeast(0)
         when (result) {
-            is TranscriptResult.Text -> apply(TranscriptReady(result.text, result.language, asrDuration))
+            is TranscriptResult.Text -> {
+                AppLog.event(
+                    LogCode.SpeechComputed,
+                    mapOf(
+                        "asrMs" to asrDuration,
+                        "audioMs" to samples.size * 1_000L / PcmResampler.OUTPUT_RATE_HZ,
+                    ),
+                )
+                apply(TranscriptReady(result.text, result.language, asrDuration))
+            }
             is TranscriptResult.Failure -> if (result.code != EngineError.Cancelled) {
                 apply(EngineFailed(result.code))
             }

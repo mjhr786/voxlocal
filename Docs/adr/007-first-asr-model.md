@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Fetched. Not approved. The phone measurement has not been run. Speed is unmeasured. |
+| Status | Fetched. Not approved. One Wi-Fi transcript was seen. Speed is unmeasured. |
 | Date | 21 December 2026 |
 | Baseline | [InitialAnalysis.md](../InitialAnalysis.md) |
 
@@ -26,8 +26,14 @@ The speech library is transcribe.cpp 0.6.0. The phone loaded that library. No sp
 - The debug APK does not contain the file. Git does not contain the file. Actions does not download it. The Models screen starts the existing downloader. After the hash matches, the app activates the row and loads it. Until that happens, a microphone tap still fails with no model loaded.
 - Peak memory, load time, real-time factor, and stop-to-text are not recorded. The 1500 ms figure stays a target. This ADR does not say the file meets it.
 
+## Phone
+
+On 21 December 2026 the iQOO Neo 6 downloaded this file through the app and showed it in use. Home then showed Done, Whisper Small, and the transcript “The response is little bit slow.” Model detail showed that transcript line as unavailable because that screen is not a dictation surface. It showed the catalog size, Apache-2.0, multilingual, and memory not measured. The status bar showed Wi-Fi, including traffic on the model screen, so this was not an airplane-mode run. The owner said the response felt a little slow. The screen did not show milliseconds. That feeling is not a real-time factor and it is not a pass or a fail of the 1500 ms target.
+
+The decode path after that report still uses this same file. It does not request segment timestamps, it keeps the engine session until the model is unloaded, and it pins the speech thread to the fast CPU cluster when sysfs names that cluster. Those changes are not a measurement.
+
 ## Consequences
 
 - A bad checksum cannot become active. The size in the catalog must match the HTTP size.
-- If the phone measurement shows the file is slower than speech, or a short clip misses 1500 ms, the next measurement is Whisper Base, then Whisper Tiny, on the same phone. Do not switch family in that change. Do not send audio to a server.
+- If a later phone measurement shows the file is slower than speech, or a short clip misses 1500 ms, the next measurement is Whisper Base, then Whisper Tiny, on the same phone. Do not switch family in that change. Do not send audio to a server. The Wi-Fi transcript above is not that measurement.
 - Do not mark milestone 6, 7, or 8 done from this file alone.

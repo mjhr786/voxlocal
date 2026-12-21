@@ -26,8 +26,9 @@ import kotlinx.coroutines.withContext
 internal const val SPEECH_SAMPLE_RATE_HZ = 16_000
 
 /**
- * One resident speech model. Native transcription runs on a single background thread,
+ * One resident speech model. Native transcription runs on one background thread,
  * and only from [SpeechSession.finish]. Partials stay empty. Trim is ignored.
+ * The native session is created with the model and kept until unload.
  */
 class TranscribeCppEngine internal constructor(
     private val native: SpeechNative,
@@ -205,7 +206,15 @@ class TranscribeCppEngine internal constructor(
 
 private fun speechDispatcher(): CoroutineDispatcher =
     Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "voxlocal-speech").apply { isDaemon = true }
+        Thread({
+            try {
+                // The native workers are created from this thread and inherit its priority.
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO)
+            } catch (_: RuntimeException) {
+                // A host without a real Android process keeps the default priority.
+            }
+            runnable.run()
+        }, "voxlocal-speech").apply { isDaemon = true }
     }.asCoroutineDispatcher()
 
 private fun IllegalStateException.toEngineError(): EngineError = when (message) {
