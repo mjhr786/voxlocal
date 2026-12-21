@@ -19,6 +19,7 @@ sealed interface StartResult {
 data class PendingMic(
     val sessionId: String,
     val capSeconds: Int,
+    val origin: SessionOrigin,
 )
 
 data class DictationState(
@@ -51,6 +52,9 @@ interface DictationCoordinator {
     suspend fun stop()
 
     suspend fun cancel()
+
+    /** The caller dropped the recognizer session. Send neither results nor error. */
+    suspend fun callerAbandoned() {}
 
     fun acknowledgeMic(sessionId: String)
 

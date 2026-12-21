@@ -67,7 +67,7 @@ class RecorderService : Service() {
             stopForegroundAndSelf()
             return START_NOT_STICKY
         }
-        val opened = openVoiceCapture()
+        val opened = openVoiceCapture(microphoneContext())
         if (opened == null) {
             scope.launch { host.startFailed(id) }
             stopForegroundAndSelf()
@@ -119,6 +119,7 @@ class RecorderService : Service() {
                 requestFinish { }
                 return@launch
             }
+            host.micOpened(id)
             startedAtElapsedMs = SystemClock.elapsedRealtime()
             audio.start(
                 onOverrun = { requestFinish { host.audioOverrun(id) } },
@@ -234,6 +235,8 @@ class RecorderService : Service() {
     }
 
     private fun host(): RecorderHost? = (application as? VoxLocalApp)?.appGraph?.recorder
+
+    private fun microphoneContext(): android.content.Context = captureContext(this, sessionId)
 
     private fun pcm(): PcmStore? = (application as? VoxLocalApp)?.appGraph?.pcm
 

@@ -15,6 +15,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import app.voxlocal.domain.session.DictationCoordinator
 import app.voxlocal.domain.session.PendingMic
+import app.voxlocal.domain.session.SessionOrigin
 import app.voxlocal.speech.RecorderService
 import app.voxlocal.ui.AppNavHost
 import app.voxlocal.ui.theme.VoxLocalTheme
@@ -59,6 +60,10 @@ class MainActivity : ComponentActivity() {
             graph.clipboard.clearIfReturning()
         }
         graph.dictation?.pendingMic?.value?.let { startMic(graph, it) }
+        if (intent.getBooleanExtra(EXTRA_EXPLAIN_MICROPHONE, false)) {
+            intent.removeExtra(EXTRA_EXPLAIN_MICROPHONE)
+            graph.dictation?.let { explainMicrophone(it) }
+        }
     }
 
     override fun onStop() {
@@ -85,6 +90,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startMic(graph: AppGraph, pending: PendingMic) {
+        if (pending.origin != SessionOrigin.InApp) return
         if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return
         if (startedSession == pending.sessionId) return
         startedSession = pending.sessionId
@@ -128,5 +134,9 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT < 33) return
         if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return
         notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    companion object {
+        const val EXTRA_EXPLAIN_MICROPHONE = "app.voxlocal.explain_microphone"
     }
 }

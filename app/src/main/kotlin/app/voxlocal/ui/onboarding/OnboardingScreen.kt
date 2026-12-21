@@ -1,5 +1,9 @@
 package app.voxlocal.ui.onboarding
 
+import android.app.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,6 +20,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.voxlocal.R
@@ -24,12 +29,17 @@ import app.voxlocal.R
 fun OnboardingRoute(
     viewModel: OnboardingViewModel,
 ) {
-    OnboardingScreen(onContinue = viewModel::finish)
+    val context = LocalContext.current
+    OnboardingScreen(
+        onContinue = viewModel::finish,
+        onVoiceSettings = { openVoiceInputSettings(context) },
+    )
 }
 
 @Composable
 fun OnboardingScreen(
     onContinue: () -> Unit,
+    onVoiceSettings: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -60,6 +70,12 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_voice_input),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Button(
+                onClick = onVoiceSettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.action_voice_input_settings))
+            }
             Text(
                 text = stringResource(R.string.onboarding_keyboard),
                 style = MaterialTheme.typography.bodyLarge,
@@ -75,5 +91,15 @@ fun OnboardingScreen(
                 Text(text = stringResource(R.string.action_continue))
             }
         }
+    }
+}
+
+internal fun openVoiceInputSettings(context: Context) {
+    val intent = Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
+    if (intent.resolveActivity(context.packageManager) == null) return
+    try {
+        context.startActivity(intent)
+    } catch (missing: ActivityNotFoundException) {
+        // This device has no voice-input settings page.
     }
 }

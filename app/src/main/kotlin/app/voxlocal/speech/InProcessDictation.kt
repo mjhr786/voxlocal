@@ -12,6 +12,7 @@ import app.voxlocal.domain.engine.PcmFrame
 import app.voxlocal.domain.engine.SpeechRecognitionEngine
 import app.voxlocal.domain.engine.SpeechSession
 import app.voxlocal.domain.engine.TranscriptResult
+import app.voxlocal.domain.history.HistoryId
 import app.voxlocal.domain.history.HistoryRepository
 import app.voxlocal.domain.history.NewHistoryEntry
 import app.voxlocal.domain.history.TranscriptClipboard
@@ -35,6 +36,8 @@ import app.voxlocal.domain.session.DictationState
 import app.voxlocal.domain.session.DiscardAudio
 import app.voxlocal.domain.session.DropResultWhenReady
 import app.voxlocal.domain.session.EngineFailed
+import app.voxlocal.domain.session.ExternalDelivery
+import app.voxlocal.domain.session.NoExternalDelivery
 import app.voxlocal.domain.session.FailReason
 import app.voxlocal.domain.session.Failed
 import app.voxlocal.domain.session.FocusLost
@@ -66,6 +69,7 @@ import app.voxlocal.domain.session.StartForegroundMic
 import app.voxlocal.domain.session.StartRequest
 import app.voxlocal.domain.session.StartRequested
 import app.voxlocal.domain.session.StartResult
+import app.voxlocal.domain.session.successOutcome
 import app.voxlocal.domain.session.Starting
 import app.voxlocal.domain.session.StopRequested
 import app.voxlocal.domain.session.Stopping
@@ -104,6 +108,8 @@ interface RecorderHost {
 
     suspend fun micReady(sessionId: String, sampleRateHz: Int)
 
+    fun micOpened(sessionId: String)
+
     suspend fun startFailed(sessionId: String)
 
     suspend fun captureClosed(sessionId: String, durationMs: Long, reason: CloseReason)
@@ -133,6 +139,7 @@ class InProcessDictation(
     private val elapsed: ElapsedClock,
     private val clipboard: TranscriptClipboard,
     private val scope: CoroutineScope,
+    private val external: ExternalDelivery = NoExternalDelivery,
 ) : DictationCoordinator, RecorderHost {
     private val mutex = Mutex()
     private val snapshot = MutableStateFlow(DictationState.Idle)
@@ -149,6 +156,7 @@ class InProcessDictation(
     private var activeSessionId: String? = null
     private var sampleRateHz: Int = PcmResampler.OUTPUT_RATE_HZ
     private var dropping = false
+    @Volatile private var callerCancel = false
     private val ticks = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var ticker: Job? = null
 
@@ -184,6 +192,17 @@ class InProcessDictation(
 
     override suspend fun cancel() {
         apply(CancelRequested)
+    }
+
+    override suspend fun callerAbandoned() {
+        val id = mutex.withLock { sessionIdOf(session) }
+        if (id != null) external.suppress(id)
+        callerCancel = true
+        try {
+            apply(CancelRequested)
+        } finally {
+            callerCancel = false
+        }
     }
 
     override fun acknowledgeMic(sessionId: String) {
@@ -232,6 +251,16 @@ class InProcessDictation(
             speech?.cancel()
             speech = null
             pcm.delete(sessionId)
+        }
+    }
+
+    override fun micOpened(sessionId: String) {
+        val recording = session
+        if (recording is Recording &&
+            recording.sessionId == sessionId &&
+            recording.origin == SessionOrigin.RecognitionService
+        ) {
+            external.onMicOpen(sessionId)
         }
     }
 
@@ -295,16 +324,64 @@ class InProcessDictation(
             }
             publish(step.state)
             logTransition(previous, step.state)
-            Applied(step.state, previous !is Recording && step.state is Recording, step.effects)
+            Applied(
+                state = step.state,
+                clearClipboard = previous !is Recording && step.state is Recording,
+                effects = step.effects,
+                notice = noticeFor(previous, step.state, event),
+            )
         }
         if (outcome.clearClipboard) clipboard.clearForNextTake()
+        outcome.notice?.let(::dispatchNotice)
         outcome.effects.forEach { perform(it) }
         return outcome.state
     }
 
+    private fun noticeFor(previous: SessionState, next: SessionState, event: SessionEvent): DeliveryNotice? {
+        if (callerCancel) return null
+        val id = sessionIdOf(previous) ?: return null
+        return when {
+            next is Failed -> DeliveryNotice.CallerFailed(id, next.reason)
+            next is Cancelled -> DeliveryNotice.CallerCancelled(id)
+            event is RowWriteFailed && next is Completed -> DeliveryNotice.HistoryLost(id)
+            else -> null
+        }
+    }
+
+    private fun dispatchNotice(notice: DeliveryNotice) {
+        when (notice) {
+            is DeliveryNotice.CallerFailed -> external.onFailed(notice.sessionId, notice.reason)
+            is DeliveryNotice.CallerCancelled -> external.onCancelled(notice.sessionId)
+            is DeliveryNotice.HistoryLost -> external.onHistoryLost(notice.sessionId)
+        }
+    }
+
+    private fun sessionIdOf(state: SessionState): String? = when (state) {
+        is Starting -> state.sessionId
+        is Recording -> state.sessionId
+        is Stopping -> state.sessionId
+        is Transcribing -> state.sessionId
+        is Polishing -> state.sessionId
+        is Persisting -> state.sessionId
+        is Inserting -> state.sessionId
+        Idle -> null
+        is Completed -> null
+        Cancelled -> null
+        is Failed -> null
+    }
+
     private suspend fun perform(effect: SessionEffect) {
         when (effect) {
-            is StartForegroundMic -> mic.value = PendingMic(effect.sessionId, effect.capSeconds)
+            is StartForegroundMic -> {
+                val origin = mutex.withLock {
+                    when (val current = session) {
+                        is Starting -> current.origin
+                        is Recording -> current.origin
+                        else -> null
+                    }
+                } ?: return
+                mic.value = PendingMic(effect.sessionId, effect.capSeconds, origin)
+            }
             OpenPermissionScreen -> permission.value = true
             is CloseCapture -> capture?.close(effect.reason)
             ReleaseMic -> capture?.release()
@@ -418,13 +495,24 @@ class InProcessDictation(
     }
 
     private suspend fun deliver(effect: Insert) {
-        when (effect.origin) {
-            SessionOrigin.InApp -> apply(DeliverySucceeded)
+        val inserting = mutex.withLock { session as? Inserting } ?: return
+        val ok = when (effect.origin) {
+            SessionOrigin.InApp -> true
+            SessionOrigin.VoiceIme -> false
             SessionOrigin.RecognitionService,
             SessionOrigin.RecognizeSpeechActivity,
-            SessionOrigin.VoiceIme,
-            -> apply(DeliveryFailed)
+            -> external.onTranscript(effect.origin, inserting.sessionId, effect.deliveredText)
         }
+        if (ok && effect.origin != SessionOrigin.InApp) {
+            try {
+                history.updateOutcome(HistoryId(inserting.entryId), successOutcome(effect.origin))
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                AppLog.event(LogCode.HistoryWriteFailed, mapOf("state" to "Failed"))
+            }
+        }
+        apply(if (ok) DeliverySucceeded else DeliveryFailed)
     }
 
     private suspend fun shouldDrop(): Boolean = mutex.withLock {
@@ -493,7 +581,16 @@ class InProcessDictation(
         val state: SessionState,
         val clearClipboard: Boolean,
         val effects: List<SessionEffect>,
+        val notice: DeliveryNotice?,
     )
+
+    private sealed interface DeliveryNotice {
+        data class CallerFailed(val sessionId: String, val reason: FailReason) : DeliveryNotice
+
+        data class CallerCancelled(val sessionId: String) : DeliveryNotice
+
+        data class HistoryLost(val sessionId: String) : DeliveryNotice
+    }
 }
 
 internal fun phaseOf(state: SessionState): HomePhase = when (state) {

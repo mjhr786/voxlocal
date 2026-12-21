@@ -1,8 +1,10 @@
 package app.voxlocal.speech
 
+import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import android.os.Build
 import app.voxlocal.domain.audio.CaptureBudget
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.channels.Channel
@@ -14,10 +16,10 @@ internal data class OpenedCapture(
 )
 
 /** 16 kHz first. One retry at 48 kHz. No third rate. */
-internal fun openVoiceCapture(): OpenedCapture? =
-    openAt(16_000) ?: openAt(48_000)
+internal fun openVoiceCapture(context: Context): OpenedCapture? =
+    openAt(context, 16_000) ?: openAt(context, 48_000)
 
-private fun openAt(sampleRateHz: Int): OpenedCapture? {
+private fun openAt(context: Context, sampleRateHz: Int): OpenedCapture? {
     val minimum = AudioRecord.getMinBufferSize(
         sampleRateHz,
         AudioFormat.CHANNEL_IN_MONO,
@@ -28,7 +30,7 @@ private fun openAt(sampleRateHz: Int): OpenedCapture? {
     }
     val readSize = CaptureBudget.readSizeBytes(minimum, sampleRateHz)
     val record = try {
-        AudioRecord.Builder()
+        val builder = AudioRecord.Builder()
             .setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             .setAudioFormat(
                 AudioFormat.Builder()
@@ -38,7 +40,8 @@ private fun openAt(sampleRateHz: Int): OpenedCapture? {
                     .build(),
             )
             .setBufferSizeInBytes(maxOf(minimum, readSize) * 2)
-            .build()
+        if (Build.VERSION.SDK_INT >= 31) Api31Capture.setContext(builder, context)
+        builder.build()
     } catch (error: IllegalArgumentException) {
         return null
     } catch (error: UnsupportedOperationException) {

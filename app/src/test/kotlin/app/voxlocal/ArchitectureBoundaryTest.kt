@@ -182,6 +182,42 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun recognitionServiceDoesNotOpenTheMicrophoneOrTheDownloader() {
+        val main = sourceRoot().resolve("main")
+        val service = main.resolve("kotlin/app/voxlocal/speech/AppRecognitionService.kt").readText()
+        assertFalse(service.contains("startForegroundService"))
+        assertFalse(service.contains("RecorderService"))
+        assertFalse(service.contains("AudioRecord"))
+        assertFalse(service.contains("ModelDownloadService"))
+        assertTrue(service.contains("FLAG_ACTIVITY_NEW_TASK"))
+        assertTrue(service.contains("onTriggerModelDownload"))
+        assertTrue(service.contains("ERROR_CLIENT"))
+
+        val panel = main.resolve("kotlin/app/voxlocal/speech/VoiceInputActivity.kt").readText()
+        assertTrue(panel.contains("startForegroundService"))
+        assertFalse(panel.contains("requestPermissions"))
+        assertTrue(panel.contains("EXTRA_RESULTS_PENDINGINTENT"))
+
+        val manifest = main.resolve("AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.BIND_RECOGNITION_SERVICE"))
+        assertTrue(manifest.contains("android.speech.RecognitionService"))
+        assertTrue(manifest.contains("android.speech.action.RECOGNIZE_SPEECH"))
+        assertTrue(manifest.contains(".speech.AppRecognitionService"))
+        assertTrue(manifest.contains(".speech.VoiceInputActivity"))
+        assertTrue(manifest.contains("android:excludeFromRecents=\"true\""))
+        assertTrue(manifest.contains("android:launchMode=\"singleTop\""))
+
+        val meta = main.resolve("res/xml/recognition_service.xml").readText()
+        assertTrue(meta.contains("<recognition-service"))
+        assertFalse(meta.contains("on-device-recognition-service"))
+        assertTrue(meta.contains("android:settingsActivity=\"app.voxlocal.MainActivity\""))
+        assertTrue(meta.contains("android:selectableAsDefault=\"true\""))
+
+        val activity = main.resolve("kotlin/app/voxlocal/MainActivity.kt").readText()
+        assertTrue(activity.contains("SessionOrigin.InApp"))
+    }
+
+    @Test
     fun userFacingSourcesDoNotNameHandy() {
         val bannedPhrases = listOf(
             "Handy",

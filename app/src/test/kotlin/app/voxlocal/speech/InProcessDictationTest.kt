@@ -21,7 +21,9 @@ import app.voxlocal.domain.model.InferenceGate
 import app.voxlocal.domain.model.ModelId
 import app.voxlocal.domain.screen.HomePhase
 import app.voxlocal.domain.session.CloseReason
+import app.voxlocal.domain.session.ExternalDelivery
 import app.voxlocal.domain.session.FailReason
+import app.voxlocal.domain.session.NoExternalDelivery
 import app.voxlocal.domain.session.InsertionOutcome
 import app.voxlocal.domain.session.SessionOrigin
 import app.voxlocal.domain.session.StartRequest
@@ -200,6 +202,36 @@ class InProcessDictationTest {
         assertEquals(PolishMode.Deterministic, row.polishMode)
     }
 
+    @Test
+    fun aRecognizerTranscriptIsDeliveredAfterItIsStored() = runTest {
+        val delivery = RecordingDelivery()
+        val harness = harness(this, delivery = delivery)
+        val id = harness.startRecording(granted(SessionOrigin.RecognitionService))
+        harness.dictation.micOpened(id)
+        harness.dictation.stop()
+        harness.dictation.captureClosed(id, 1_000, CloseReason.UserStop)
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(listOf(id), delivery.opened)
+        assertEquals(listOf(SessionOrigin.RecognitionService to "hello world"), delivery.transcripts)
+        assertEquals(InsertionOutcome.ReturnedToCaller, harness.history.rows.single().insertionOutcome)
+        assertTrue(delivery.failures.isEmpty())
+    }
+
+    @Test
+    fun theVoiceInputMethodIsNotDeliveredYet() = runTest {
+        val delivery = RecordingDelivery()
+        val harness = harness(this, delivery = delivery)
+        val id = harness.startRecording(granted(SessionOrigin.VoiceIme))
+        harness.dictation.stop()
+        harness.dictation.captureClosed(id, 1_000, CloseReason.UserStop)
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomePhase.Completed, harness.dictation.state.value.phase)
+        assertEquals(InsertionOutcome.CopyOffered, harness.history.rows.single().insertionOutcome)
+        assertTrue(delivery.transcripts.isEmpty())
+        assertTrue(delivery.opened.isEmpty())
+    }
+
     private fun harness(
         scope: CoroutineScope,
         resident: ModelId? = ModelId("speech-1"),
@@ -207,6 +239,7 @@ class InProcessDictationTest {
         trailingSpace: Boolean = false,
         polishThrows: Boolean = false,
         gate: InferenceGate = IdleInference,
+        delivery: ExternalDelivery = NoExternalDelivery,
     ): Harness {
         val engine = FakeEngine(resident, result)
         val settings = FakeSettingsRepository(Settings.Default.copy(trailingSpace = trailingSpace))
@@ -229,12 +262,13 @@ class InProcessDictationTest {
             elapsed = clock,
             clipboard = clipboard,
             scope = scope,
+            external = delivery,
         )
         return Harness(dictation, engine, history, pcm, clipboard)
     }
 
-    private suspend fun Harness.startRecording(): String {
-        assertEquals(StartResult.Accepted, dictation.start(granted()))
+    private suspend fun Harness.startRecording(request: StartRequest = granted()): String {
+        assertEquals(StartResult.Accepted, dictation.start(request))
         val id = dictation.pendingMic.value!!.sessionId
         dictation.micReady(id, 16_000)
         pcm.append(id, byteArrayOf(0xE8.toByte(), 0x03))
@@ -242,12 +276,31 @@ class InProcessDictationTest {
     }
 }
 
-private fun granted() = StartRequest(
-    origin = SessionOrigin.InApp,
+private fun granted(origin: SessionOrigin = SessionOrigin.InApp) = StartRequest(
+    origin = origin,
     permissionGranted = true,
     secretField = false,
     hasInputConnection = true,
 )
+
+private class RecordingDelivery : ExternalDelivery {
+    val opened = mutableListOf<String>()
+    val transcripts = mutableListOf<Pair<SessionOrigin, String>>()
+    val failures = mutableListOf<FailReason>()
+
+    override fun onMicOpen(sessionId: String) {
+        opened += sessionId
+    }
+
+    override fun onTranscript(origin: SessionOrigin, sessionId: String, text: String): Boolean {
+        transcripts += origin to text
+        return true
+    }
+
+    override fun onFailed(sessionId: String, reason: FailReason) {
+        failures += reason
+    }
+}
 
 private class Harness(
     val dictation: InProcessDictation,
@@ -329,7 +382,12 @@ private class MemoryHistory : HistoryRepository {
         return id
     }
 
-    override suspend fun updateOutcome(id: HistoryId, outcome: InsertionOutcome) = Unit
+    override suspend fun updateOutcome(id: HistoryId, outcome: InsertionOutcome) {
+        val index = rows.indexOfFirst { it.id == id }
+        if (index < 0) return
+        rows[index] = rows[index].copy(insertionOutcome = outcome)
+        updates.value = rows.toList()
+    }
 
     override suspend fun delete(id: HistoryId) {
         rows.removeAll { it.id == id }

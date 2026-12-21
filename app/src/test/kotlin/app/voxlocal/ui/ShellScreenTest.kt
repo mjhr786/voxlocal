@@ -49,9 +49,13 @@ class ShellScreenTest {
     @Test
     fun onboardingShowsTheNameTaglineAndTheUncheckedGboardExpectation() {
         var continued = false
+        var openedSettings = false
         compose.setContent {
             VoxLocalTheme {
-                OnboardingScreen(onContinue = { continued = true })
+                OnboardingScreen(
+                    onContinue = { continued = true },
+                    onVoiceSettings = { openedSettings = true },
+                )
             }
         }
         compose.onNodeWithText("VoxLocal").assertIsDisplayed()
@@ -62,7 +66,9 @@ class ShellScreenTest {
         compose.onNodeWithText(
             "Dictation uses the microphone on this phone. Audio stays on the device. Home asks for permission when you tap Microphone.",
         ).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("System voice input is not available yet. When it is, you choose it in the system settings. This app cannot select it for you.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Choose VoxLocal in the system voice-input settings. This app cannot select it for you.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Voice input settings").performScrollTo().performClick()
+        assertTrue(openedSettings)
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         assertTrue(continued)
     }

@@ -5,7 +5,8 @@
 
     <string name="onboarding_body">Speech recognition and text cleanup run on this phone. There is no account and no cloud model.</string>
     <string name="onboarding_microphone">Dictation uses the microphone on this phone. Audio stays on the device. Home asks for permission when you tap Microphone.</string>
-    <string name="onboarding_voice_input">System voice input is not available yet. When it is, you choose it in the system settings. This app cannot select it for you.</string>
+    <string name="onboarding_voice_input">Choose VoxLocal in the system voice-input settings. This app cannot select it for you.</string>
+    <string name="action_voice_input_settings">Voice input settings</string>
     <string name="onboarding_keyboard">A voice input method is a second step, for keyboards that do not call system voice input. It is not available yet.</string>
     <string name="onboarding_gboard">Gboard is expected not to use another app\'s voice recognition. That has not been checked on this phone.</string>
     <string name="action_continue">Continue</string>
@@ -93,5 +94,5 @@
     <string name="download_notification_title">Speech model</string>
     <string name="download_notification_progress">%1$d of %2$d bytes</string>
     <string name="download_notification_working">Downloading</string>
-    <string name="settings_voice_input">System voice input is not available yet.</string>
+    <string name="settings_voice_input">Choose VoxLocal in the system voice-input settings. This app cannot select it for you.</string>
 </resources>

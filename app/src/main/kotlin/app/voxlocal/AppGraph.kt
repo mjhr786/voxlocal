@@ -36,6 +36,7 @@ import app.voxlocal.engine.UnavailableTextPolish
 import app.voxlocal.speech.InProcessDictation
 import app.voxlocal.speech.RecorderHost
 import app.voxlocal.speech.SystemElapsedClock
+import app.voxlocal.speech.SystemSpeechBridge
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -58,6 +59,7 @@ class AppGraph(
     val recorder: RecorderHost? = null,
     val clipboard: TranscriptClipboard = NoClipboard,
     val microphoneGranted: () -> Boolean = { false },
+    val speechBridge: SystemSpeechBridge = SystemSpeechBridge(),
 ) {
     private val engineLabelState = MutableStateFlow<String?>(null)
     val engineLabel: StateFlow<String?> = engineLabelState
@@ -85,6 +87,7 @@ class AppGraph(
             val history = RoomHistoryRepository(database, SystemEpochClock)
             val pcm = AudioCache(context.cacheDir)
             val clipboard = AndroidTranscriptClipboard(context)
+            val speechBridge = SystemSpeechBridge()
             val dictation = InProcessDictation(
                 engine = engine,
                 gate = engine,
@@ -95,6 +98,7 @@ class AppGraph(
                 elapsed = SystemElapsedClock,
                 clipboard = clipboard,
                 scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+                external = speechBridge,
             )
             val residency = SpeechResidency(
                 jobs = jobs,
@@ -144,6 +148,7 @@ class AppGraph(
                         Manifest.permission.RECORD_AUDIO,
                     ) == PackageManager.PERMISSION_GRANTED
                 },
+                speechBridge = speechBridge,
             )
         }
     }
