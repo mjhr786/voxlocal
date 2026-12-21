@@ -40,7 +40,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 0 | Standing rules | Recorded in the baseline. Not a pull request. |
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
-| 3 | App shell, real screens, unit tests | Run [50777969071](https://github.com/mjhr786/voxlocal/actions/runs/50777969071) failed app compile. Run [50779454433](https://github.com/mjhr786/voxlocal/actions/runs/50779454433) on `d989b24` compiled the app and failed the unit-test compile. Acceptance waits on the next Actions run. |
+| 3 | App shell, real screens, unit tests | Actions passed on 21 December 2026. The owner still needs to install the new debug APK. |
 | 4 | Catalog and state machine, one speech fixture | Not started |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
@@ -69,10 +69,10 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 
 ## Prompt 3 acceptance
 
-- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions for the shell screens. Run [50777969071](https://github.com/mjhr786/voxlocal/actions/runs/50777969071) on `9022f6e` failed `:app:compileDebugKotlin`. Run [50779454433](https://github.com/mjhr786/voxlocal/actions/runs/50779454433) on `d989b24` compiled the app and failed `:app:compileDebugUnitTestKotlin`. The test file imported `assertDoesNotExist` and `onAllNodes` as package functions; both are members. `Dispatchers.setMain` is the experimental extension in `kotlinx.coroutines.test`.
-- [ ] That run's tests show navigation reaching Onboarding, Home, Models, Model detail, History, and Settings.
-- [ ] No screen claims a model can download or transcribe. The models screen has no switch that says polish is on.
-- [ ] The owner installs this debug APK on the iQOO Neo 6. Not run. The APK already on the phone is the Prompt 2 shell.
+- [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, on 21 December 2026. 28 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (12,817,798 bytes) and `unit-test-results` (14,860 bytes). Robolectric ran at SDK 35 because JDK 17 cannot run Robolectric SDK 36. `targetSdk` stayed 36. Run [50777969071](https://github.com/mjhr786/voxlocal/actions/runs/50777969071) on `9022f6e` failed `:app:compileDebugKotlin`. Run [50779454433](https://github.com/mjhr786/voxlocal/actions/runs/50779454433) on `d989b24` failed `:app:compileDebugUnitTestKotlin`.
+- [x] `navigationReachesEveryScreen` passed. It opens Onboarding, Home, Models, Model detail, History, and Settings.
+- [x] `modelsHaveNoPolishSwitchAndNoDownload` and `ArchitectureBoundaryTest` passed. No screen claims a model can download or transcribe. The models screen has no switch that says polish is on.
+- [ ] The owner installs this debug APK on the iQOO Neo 6. Not run. The APK already on the phone is the Prompt 2 shell. Install the `debug-apk` artifact from run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917).
 
 ## MVP acceptance
 
@@ -94,7 +94,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026. SDK install, assemble, and unit tests succeeded. Artifacts: `debug-apk` (11,600,613 bytes) and `unit-test-results`. Run 1 on `9015901` had failed `:app:checkDebugAarMetadata` against `android-37.0`. The Windows PC has no Java, so the command has not been run there. The Prompt 3 shell is not in that run. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for the Prompt 3 screens on Actions run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, on 21 December 2026. 28 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (12,817,798 bytes) and `unit-test-results` (14,860 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
