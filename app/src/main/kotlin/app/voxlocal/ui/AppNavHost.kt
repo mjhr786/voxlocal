@@ -22,7 +22,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -87,15 +87,7 @@ private fun MainScaffold(
                 AppSection.entries.forEach { section ->
                     NavigationBarItem(
                         selected = selected == section,
-                        onClick = {
-                            navController.navigate(section.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
+                        onClick = { navController.openSection(section.route) },
                         icon = {
                             Icon(
                                 painter = painterResource(section.icon),
@@ -116,15 +108,7 @@ private fun MainScaffold(
             composable(AppSection.Home.route) {
                 HomeRoute(
                     viewModel = factory.model(),
-                    onSetup = {
-                        navController.navigate(AppSection.Settings.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    },
+                    onSetup = { navController.openSection(AppSection.Settings.route) },
                 )
             }
             composable(AppSection.Models.route) {
@@ -148,6 +132,17 @@ private fun MainScaffold(
 
 @Composable
 private inline fun <reified T : ViewModel> ViewModelProvider.Factory.model(): T = viewModel(factory = this)
+
+private fun NavHostController.openSection(route: String) {
+    navigate(route) {
+        // The host is flat. Home is the start route, so this is the leaf start destination.
+        popUpTo(AppSection.Home.route) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
+}
 
 private enum class AppSection(
     val route: String,
