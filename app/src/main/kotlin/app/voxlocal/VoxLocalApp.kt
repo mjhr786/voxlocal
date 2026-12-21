@@ -2,15 +2,23 @@ package app.voxlocal
 
 import android.app.Application
 import java.io.File
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 class VoxLocalApp : Application() {
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     lateinit var appGraph: AppGraph
         private set
 
     override fun onCreate() {
         super.onCreate()
-        appGraph = AppGraph(this)
-        sweepTemporaryAudio(cacheDir)
+        appGraph = AppGraph.from(this)
+        appScope.launch {
+            appGraph.models.reconcileOnStartup()
+        }
     }
 }
 

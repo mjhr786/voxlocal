@@ -44,11 +44,23 @@ fun ModelsScreen(
             text = stringResource(R.string.models_speech),
             style = MaterialTheme.typography.titleLarge,
         )
-        if (state.speechModelCount == 0) {
+        if (state.speech.isEmpty()) {
             Text(
                 text = stringResource(R.string.models_speech_empty),
                 style = MaterialTheme.typography.bodyLarge,
             )
+        }
+        state.speech.forEach { row ->
+            Text(
+                text = row.displayName,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (row.fixture) {
+                Text(
+                    text = stringResource(R.string.models_fixture),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         UnavailableCopy(
             downloadsAvailable = state.downloadsAvailable,

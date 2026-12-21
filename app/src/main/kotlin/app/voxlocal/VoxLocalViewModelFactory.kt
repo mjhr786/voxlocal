@@ -18,9 +18,9 @@ class VoxLocalViewModelFactory(
         val model = when (modelClass) {
             AppViewModel::class.java -> AppViewModel(graph.settingsRepository)
             OnboardingViewModel::class.java -> OnboardingViewModel(graph.settingsRepository)
-            HomeViewModel::class.java -> HomeViewModel()
-            ModelsViewModel::class.java -> ModelsViewModel()
-            ModelDetailViewModel::class.java -> ModelDetailViewModel()
+            HomeViewModel::class.java -> HomeViewModel(graph.models.activeDisplayName)
+            ModelsViewModel::class.java -> ModelsViewModel(graph.catalog)
+            ModelDetailViewModel::class.java -> ModelDetailViewModel(graph.catalog)
             HistoryViewModel::class.java -> HistoryViewModel()
             SettingsViewModel::class.java -> SettingsViewModel(graph.settingsRepository)
             else -> throw IllegalArgumentException("No view model for ${modelClass.name}")

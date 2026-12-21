@@ -14,11 +14,15 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.voxlocal.AppGraph
 import app.voxlocal.FakeSettingsRepository
+import app.voxlocal.IdleDownloadCoordinator
 import app.voxlocal.VoxLocalViewModelFactory
+import app.voxlocal.data.catalog.FixtureCatalog
 import app.voxlocal.domain.screen.HistoryScreenState
 import app.voxlocal.domain.screen.HomeScreenState
 import app.voxlocal.domain.screen.ModelDetailScreenState
 import app.voxlocal.domain.screen.ModelsScreenState
+import app.voxlocal.domain.screen.modelDetailState
+import app.voxlocal.domain.screen.modelsScreenState
 import app.voxlocal.ui.history.HistoryScreen
 import app.voxlocal.ui.home.HomeScreen
 import app.voxlocal.ui.models.ModelDetailScreen
@@ -102,6 +106,45 @@ class ShellScreenTest {
     }
 
     @Test
+    fun theSpeechFixtureIsVisibleAndCannotBeRun() {
+        compose.setContent {
+            VoxLocalTheme {
+                ModelsScreen(state = FixtureCatalog.modelsScreenState(), onOpenDetail = {})
+            }
+        }
+        compose.onNodeWithText("Fixture ASR (not a real model)").assertIsDisplayed()
+        compose.onNodeWithText("Fixture — not a real model").assertIsDisplayed()
+        compose.onNodeWithText("The language model is not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("Downloads are not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("Transcription is not available yet.").assertIsDisplayed()
+        compose.onNodeWithText("No speech models.").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("example.invalid").assertDoesNotExist()
+        compose.onAllNodes(switchRole()).assertCountEquals(0)
+    }
+
+    @Test
+    fun fixtureDetailShowsSizeLicenseAndLanguageWithoutADownload() {
+        compose.setContent {
+            VoxLocalTheme {
+                ModelDetailScreen(state = FixtureCatalog.modelDetailState())
+            }
+        }
+        compose.onNodeWithText("Fixture ASR (not a real model)").assertIsDisplayed()
+        compose.onNodeWithText("Fixture — not a real model").assertIsDisplayed()
+        compose.onNodeWithText("32 bytes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("fixture").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("en").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not a real model.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No model is selected.").assertDoesNotExist()
+        compose.onNodeWithText("Not available yet.").assertDoesNotExist()
+        compose.onNodeWithText("Download").assertDoesNotExist()
+        compose.onNodeWithText("Transcribe").assertDoesNotExist()
+        compose.onNodeWithText("example.invalid").assertDoesNotExist()
+    }
+
+    @Test
     fun modelDetailDoesNotInventAModel() {
         compose.setContent {
             VoxLocalTheme {
@@ -151,7 +194,9 @@ class ShellScreenTest {
     @Test
     fun navigationReachesEveryScreen() {
         val repository = FakeSettingsRepository()
-        val factory = VoxLocalViewModelFactory(AppGraph(repository))
+        val factory = VoxLocalViewModelFactory(
+            AppGraph(repository, FixtureCatalog, IdleDownloadCoordinator),
+        )
         compose.setContent {
             VoxLocalTheme {
                 AppNavHost(factory)
@@ -168,12 +213,19 @@ class ShellScreenTest {
         compose.onNodeWithText("Microphone").assertIsNotEnabled()
 
         compose.onNodeWithText("Models").performClick()
+        compose.onNodeWithText("Fixture ASR (not a real model)").assertIsDisplayed()
+        compose.onNodeWithText("Fixture — not a real model").assertIsDisplayed()
         compose.onNodeWithText("The language model is not available yet.").assertIsDisplayed()
         compose.onAllNodes(switchRole()).assertCountEquals(0)
+        compose.onNodeWithText("example.invalid").assertDoesNotExist()
         compose.onNodeWithText("Model detail").performClick()
-        compose.onNodeWithText("No model is selected.").assertIsDisplayed()
+        compose.onNodeWithText("32 bytes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("fixture").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("en").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Not a real model.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("No model is selected.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Back").performClick()
-        compose.onNodeWithText("No speech models.").assertIsDisplayed()
+        compose.onNodeWithText("Fixture ASR (not a real model)").assertIsDisplayed()
 
         compose.onNodeWithText("History").performClick()
         compose.onNodeWithText("No transcripts yet.").assertIsDisplayed()

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="database" path="lvt.db" />
+    <exclude domain="database" path="lvt.db-wal" />
+    <exclude domain="database" path="lvt.db-shm" />
+    <exclude domain="file" path="models" />
+</full-backup-content>

@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class DataStoreSettingsRepositoryTest {
@@ -50,6 +51,14 @@ class DataStoreSettingsRepositoryTest {
 
             store.edit { prefs -> prefs[SettingsKeys.durationCapSeconds] = 99 }
             assertEquals(60, repository.settings.first().durationCapSeconds)
+
+            repository.setActiveSpeechModelId("fixture-asr")
+            assertEquals("fixture-asr", repository.settings.first().activeModelId)
+            repository.setActiveSpeechModelId("")
+            assertNull(repository.settings.first().activeModelId)
+            repository.setActiveSpeechModelId("fixture-asr")
+            repository.setActiveSpeechModelId(null)
+            assertNull(repository.settings.first().activeModelId)
         } finally {
             scope.cancel()
         }

@@ -23,15 +23,21 @@ data class HomeScreenState(
     }
 }
 
+data class SpeechCatalogRow(
+    val id: String,
+    val displayName: String,
+    val fixture: Boolean,
+)
+
 data class ModelsScreenState(
-    val speechModelCount: Int,
+    val speech: List<SpeechCatalogRow>,
     val polishAvailable: Boolean,
     val downloadsAvailable: Boolean,
     val transcriptionAvailable: Boolean,
 ) {
     companion object {
         val Empty = ModelsScreenState(
-            speechModelCount = 0,
+            speech = emptyList(),
             polishAvailable = false,
             downloadsAvailable = false,
             transcriptionAvailable = false,
@@ -41,12 +47,24 @@ data class ModelsScreenState(
 
 data class ModelDetailScreenState(
     val hasModel: Boolean,
+    val displayName: String?,
+    val fixture: Boolean,
+    val sizeBytes: Long?,
+    val licenseName: String?,
+    val language: String?,
+    val minimumRamBytes: Long?,
     val downloadsAvailable: Boolean,
     val transcriptionAvailable: Boolean,
 ) {
     companion object {
         val Empty = ModelDetailScreenState(
             hasModel = false,
+            displayName = null,
+            fixture = false,
+            sizeBytes = null,
+            licenseName = null,
+            language = null,
+            minimumRamBytes = null,
             downloadsAvailable = false,
             transcriptionAvailable = false,
         )

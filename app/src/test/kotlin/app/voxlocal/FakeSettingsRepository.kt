@@ -25,7 +25,14 @@ class FakeSettingsRepository(
         state.update { it.copy(trailingSpace = value) }
     }
 
+    var failActiveWrite: Boolean = false
+
     override suspend fun setDurationCapSeconds(value: Int) {
         state.update { it.copy(durationCapSeconds = DurationCapPolicy.clamp(value)) }
+    }
+
+    override suspend fun setActiveSpeechModelId(modelId: String?) {
+        if (failActiveWrite) throw IllegalStateException("cache")
+        state.update { it.copy(activeModelId = modelId?.takeIf { id -> id.isNotEmpty() }) }
     }
 }

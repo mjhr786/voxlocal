@@ -42,24 +42,52 @@ fun ModelDetailScreen(
                 text = stringResource(R.string.model_detail_empty),
                 style = MaterialTheme.typography.bodyLarge,
             )
+        } else {
+            Text(
+                text = state.displayName.orEmpty(),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (state.fixture) {
+                Text(
+                    text = stringResource(R.string.models_fixture),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         UnavailableCopy(
             downloadsAvailable = state.downloadsAvailable,
             transcriptionAvailable = state.transcriptionAvailable,
         )
-        DetailRow(stringResource(R.string.model_detail_size))
-        DetailRow(stringResource(R.string.model_detail_license))
-        DetailRow(stringResource(R.string.model_detail_language))
-        DetailRow(stringResource(R.string.model_detail_memory))
+        DetailRow(stringResource(R.string.model_detail_size), sizeValue(state))
+        DetailRow(stringResource(R.string.model_detail_license), state.licenseName)
+        DetailRow(stringResource(R.string.model_detail_language), state.language)
+        DetailRow(stringResource(R.string.model_detail_memory), memoryValue(state))
     }
 }
 
 @Composable
-private fun DetailRow(label: String) {
+private fun sizeValue(state: ModelDetailScreenState): String? {
+    val size = state.sizeBytes ?: return null
+    if (!state.hasModel) return null
+    return stringResource(R.string.model_detail_bytes, size.toString())
+}
+
+@Composable
+private fun memoryValue(state: ModelDetailScreenState): String? {
+    if (!state.hasModel) return null
+    val ram = state.minimumRamBytes
+    if (state.fixture || ram == null || ram == 0L) {
+        return stringResource(R.string.model_detail_not_real)
+    }
+    return stringResource(R.string.model_detail_bytes, ram.toString())
+}
+
+@Composable
+private fun DetailRow(label: String, value: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(text = label, style = MaterialTheme.typography.titleMedium)
         Text(
-            text = stringResource(R.string.model_detail_unavailable),
+            text = value ?: stringResource(R.string.model_detail_unavailable),
             style = MaterialTheme.typography.bodyLarge,
         )
     }

@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import app.voxlocal.domain.audio.DurationCapPolicy
 import app.voxlocal.domain.settings.Settings
 import app.voxlocal.domain.settings.SettingsRepository
@@ -15,6 +16,7 @@ internal object SettingsKeys {
     val onboardingComplete = booleanPreferencesKey("onboarding_complete")
     val trailingSpace = booleanPreferencesKey("trailing_space")
     val durationCapSeconds = intPreferencesKey("duration_cap_seconds")
+    val activeModelId = stringPreferencesKey("active_model_id")
 }
 
 class DataStoreSettingsRepository(
@@ -27,6 +29,7 @@ class DataStoreSettingsRepository(
             durationCapSeconds = DurationCapPolicy.clamp(
                 prefs[SettingsKeys.durationCapSeconds] ?: DurationCapPolicy.DEFAULT_SECONDS,
             ),
+            activeModelId = prefs[SettingsKeys.activeModelId]?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -41,5 +44,12 @@ class DataStoreSettingsRepository(
     override suspend fun setDurationCapSeconds(value: Int) {
         val clamped = DurationCapPolicy.clamp(value)
         store.edit { prefs -> prefs[SettingsKeys.durationCapSeconds] = clamped }
+    }
+
+    override suspend fun setActiveSpeechModelId(modelId: String?) {
+        store.edit { prefs ->
+            if (modelId.isNullOrEmpty()) prefs.remove(SettingsKeys.activeModelId)
+            else prefs[SettingsKeys.activeModelId] = modelId
+        }
     }
 }

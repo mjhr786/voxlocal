@@ -41,7 +41,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 1 | ADRs and this status page | Done on 21 December 2026. See acceptance below. |
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
-| 4 | Catalog and state machine, one speech fixture | Not started |
+| 4 | Catalog and state machine, one speech fixture | Coded on 21 December 2026. One speech fixture, Room schema version 1, and startup repair. Actions has not been recorded for this commit yet. |
 | 5 | Durable downloader, tested against a fake server | Not started |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
 | 7 | In-app recording produces a transcript on a phone | Not started |
@@ -73,6 +73,13 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [x] `navigationReachesEveryScreen` passed. It opens Onboarding, Home, Models, Model detail, History, and Settings.
 - [x] `modelsHaveNoPolishSwitchAndNoDownload` and `ArchitectureBoundaryTest` passed. No screen claims a model can download or transcribe. The models screen has no switch that says polish is on.
 - [x] The owner installed the updated debug APK on the iQOO Neo 6 on 21 December 2026. The screenshot shows Home: Idle, no speech model, Microphone, Cancel, and Copy appear disabled, “No text yet”, “Downloads are not available yet.”, “Transcription is not available yet.”, Setup, and the Home, Models, History, and Settings bar with Home selected. Onboarding is not in the screenshot. The phone identity stays Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB.
+
+## Prompt 4 acceptance
+
+- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest` has not been recorded for this milestone. The Windows PC has no Java. Actions is the check.
+- [ ] The same run covers legal and illegal transitions, one active speech model, an incompatible abi, deletion of the active row, deletion while the gate is busy, a fixture that cannot be queued or activated, and startup repair. This box is checked only after that run is green.
+
+The manifest still has no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine is not bound. Startup repair does not enqueue a transfer. A dead transfer is already `Paused` with `ProcessDeath` when the downloader arrives, so that milestone resumes those rows. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
 
 ## MVP acceptance
 
@@ -122,8 +129,10 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | kotlinx.coroutines | 1.11.0 | Apache-2.0 | GitHub release, 8 May 2026, latest stable. 1.12.0-rc01 is not used. |
 | Robolectric | 4.18.1 | MIT | Maven, 19 November 2026, latest stable. Shell tests run at SDK 35 because SDK 36 and newer need JDK 21, and Actions uses Temurin 17. |
 | Compose UI test | BOM 2026.12.00 | Apache-2.0 | `ui-test-junit4` and `ui-test-manifest` follow the Compose BOM. |
+| KSP | 2.3.16 | Apache-2.0 | GitHub releases, 16 December 2026, latest stable. Kotlin’s compatibility table still lists 2.3.15 with Kotlin 2.5.0. 2.3.16 is the newer stable and fixes the KSP task dependency when AGP’s built-in Kotlin is used and the `kotlin-android` plugin is not applied. KSP is a build tool. It is not in the APK and it is not in the settings license list. |
+| Room | 2.8.5 | Apache-2.0 | Room release notes, 9 September 2026, latest stable of `androidx.room`. Room 3.0.3 is the `androidx.room3` line and is not used. `room-ktx` is not a dependency. The compiler runs through KSP. |
 
-Room, KSP, OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is not a DataStore key yet. Prompt 4 adds it as a cache of the Room row. The speech engine is not bound. Prompt 3 wires settings only.
+OkHttp, MockWebServer, and WorkManager are not dependencies yet. `active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is not bound. Startup repair pauses a dead transfer and does not enqueue a new one. The manifest has no `INTERNET` permission and no `RECORD_AUDIO` permission. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room writes the schema JSON under `app/schemas` when the project compiles. That JSON is not in git until a compile is kept. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum.
 
 ## Challenges
 

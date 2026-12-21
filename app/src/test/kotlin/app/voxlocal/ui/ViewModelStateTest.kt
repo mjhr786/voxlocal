@@ -3,12 +3,13 @@ package app.voxlocal.ui
 import androidx.lifecycle.ViewModel
 import app.voxlocal.AppGraph
 import app.voxlocal.FakeSettingsRepository
+import app.voxlocal.IdleDownloadCoordinator
 import app.voxlocal.VoxLocalViewModelFactory
+import app.voxlocal.data.catalog.FixtureCatalog
+import app.voxlocal.domain.model.FixtureSpec
 import app.voxlocal.domain.screen.HistoryScreenState
 import app.voxlocal.domain.screen.HomePhase
 import app.voxlocal.domain.screen.HomeScreenState
-import app.voxlocal.domain.screen.ModelDetailScreenState
-import app.voxlocal.domain.screen.ModelsScreenState
 import app.voxlocal.ui.history.HistoryViewModel
 import app.voxlocal.ui.home.HomeViewModel
 import app.voxlocal.ui.models.ModelDetailViewModel
@@ -19,6 +20,7 @@ import app.voxlocal.ui.shell.AppViewModel
 import app.voxlocal.ui.shell.StartGate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -54,14 +56,43 @@ class ViewModelStateTest {
     }
 
     @Test
-    fun modelsAndDetailAndHistoryAreEmpty() {
-        assertEquals(ModelsScreenState.Empty, ModelsViewModel().state.value)
-        assertFalse(ModelsViewModel().state.value.polishAvailable)
-        assertEquals(ModelDetailScreenState.Empty, ModelDetailViewModel().state.value)
+    fun modelsShowTheSpeechFixtureAndHistoryStaysEmpty() {
+        val models = ModelsViewModel(FixtureCatalog).state.value
+        assertEquals(FixtureSpec.SPEECH_ID.value, models.speech.single().id)
+        assertEquals(FixtureSpec.DISPLAY_NAME, models.speech.single().displayName)
+        assertTrue(models.speech.single().fixture)
+        assertFalse(models.polishAvailable)
+        assertFalse(models.downloadsAvailable)
+        assertFalse(models.transcriptionAvailable)
+
+        val detail = ModelDetailViewModel(FixtureCatalog).state.value
+        assertTrue(detail.hasModel)
+        assertTrue(detail.fixture)
+        assertEquals(FixtureSpec.DISPLAY_NAME, detail.displayName)
+        assertEquals(FixtureSpec.SIZE_BYTES, detail.sizeBytes)
+        assertEquals(FixtureSpec.LICENSE_NAME, detail.licenseName)
+        assertEquals("en", detail.language)
+        assertEquals(FixtureSpec.MINIMUM_RAM_BYTES, detail.minimumRamBytes)
+        assertFalse(detail.downloadsAvailable)
+        assertFalse(detail.transcriptionAvailable)
+
         val history = HistoryViewModel()
         assertEquals(HistoryScreenState.Empty, history.state.value)
         history.onDeleteAll()
         assertFalse(history.state.value.canDeleteAll)
+    }
+
+    @Test
+    fun homeShowsAPublishedNameWhileTranscriptionStaysOff() = runTest {
+        val names = MutableStateFlow<String?>(null)
+        val viewModel = HomeViewModel(names)
+        backgroundScope.launch { viewModel.state.collect {} }
+        names.value = "Example speech"
+        advanceUntilIdle()
+        assertEquals("Example speech", viewModel.state.value.activeModelName)
+        assertEquals(HomePhase.Idle, viewModel.state.value.phase)
+        assertFalse(viewModel.state.value.downloadsAvailable)
+        assertFalse(viewModel.state.value.transcriptionAvailable)
     }
 
     @Test
@@ -99,7 +130,9 @@ class ViewModelStateTest {
 
     @Test
     fun factoryBuildsTheScreenModelsAndRejectsAnUnknownType() {
-        val factory = VoxLocalViewModelFactory(AppGraph(FakeSettingsRepository()))
+        val factory = VoxLocalViewModelFactory(
+            AppGraph(FakeSettingsRepository(), FixtureCatalog, IdleDownloadCoordinator),
+        )
         assertTrue(factory.create(AppViewModel::class.java) is AppViewModel)
         assertTrue(factory.create(OnboardingViewModel::class.java) is OnboardingViewModel)
         assertTrue(factory.create(HomeViewModel::class.java) is HomeViewModel)

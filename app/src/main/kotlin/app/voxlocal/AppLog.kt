@@ -9,6 +9,8 @@ enum class LogLevel {
 
 enum class LogCode(val level: LogLevel) {
     SettingsReset(LogLevel.Warn),
+    SettingsWriteFailed(LogLevel.Warn),
+    DownloadTransition(LogLevel.Info),
 }
 
 /**

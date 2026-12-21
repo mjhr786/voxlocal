@@ -6,6 +6,8 @@ data class Settings(
     val onboardingComplete: Boolean,
     val trailingSpace: Boolean,
     val durationCapSeconds: Int,
+    /** Cache of the Room active speech row. Absent is not a model. Room is the authority. */
+    val activeModelId: String? = null,
 ) {
     init {
         require(durationCapSeconds in DurationCapPolicy.MIN_SECONDS..DurationCapPolicy.ABSOLUTE_MAX_SECONDS) {
