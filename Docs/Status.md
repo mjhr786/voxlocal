@@ -42,7 +42,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 2 | Fresh Codespace and Actions produce a debug APK | Done on 21 December 2026. Actions published the debug APK. A Codespace has not been opened. |
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
 | 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Models and Model detail screenshots match the speech fixture. |
-| 5 | Durable downloader, tested against a fake server | Code is in this change. Actions is not recorded. Not accepted. |
+| 5 | Durable downloader, tested against a fake server | Done on 21 December 2026. Actions passed. The phone kill-and-resume check has not been run. |
 | 6 | Engine spike. One speech model accepted or rejected with measurements | Not started |
 | 7 | In-app recording produces a transcript on a phone | Not started |
 | 8 | System voice-input paths return that transcript | Not started |
@@ -82,20 +82,13 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 
 At the end of Prompt 4 the manifest had no `INTERNET` permission and no `RECORD_AUDIO` permission. The speech engine was not bound. Startup repair did not enqueue a transfer. A dead transfer was already `Paused` with `ProcessDeath`, which Prompt 5 resumes. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6.
 
-## Prompt 5
+## Prompt 5 acceptance
 
-Not accepted. This change adds the downloader. `./gradlew :app:assembleDebug :app:testDebugUnitTest` has not been recorded for it. Kill-and-resume on a phone has not been run.
+- [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50799763469](https://github.com/mjhr786/voxlocal/actions/runs/50799763469), commit `651d30e`, on 21 December 2026. 64 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,898,476 bytes), `unit-test-results` (23,508 bytes), and `room-schema` (2,242 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. Run [50797652070](https://github.com/mjhr786/voxlocal/actions/runs/50797652070) on `c0d9547` failed `:app:compileDebugKotlin`. Run [50798607018](https://github.com/mjhr786/voxlocal/actions/runs/50798607018) on `8f5f97e` failed `productionClientRejectsCleartextAndAnHttpRedirect`.
+- [x] That run covers a bad checksum that cannot become active, a resumed body hashed from byte 0, a full-body 200 that replaces a partial, a fixture that never opens a socket, low space, a size mismatch that keeps a verified file, cleartext and an http redirect rejected before the next socket, and startup repair that resumes only a non-fixture `Paused` / `ProcessDeath` row.
+- [ ] The owner has not installed this APK. The phone still runs the Prompt 4 build from Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`. Kill-and-resume on a phone has not been run.
 
-- [ ] Actions has not been recorded for this commit.
-- [ ] The owner has not installed this APK. The phone still runs the Prompt 4 build from Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`.
-- The Models screen still says “Downloads are not available yet.” There is no Download button. The only catalog row is the speech fixture. Production code does not open a socket for that fixture.
-- No real model URL, size, or SHA-256 was added. Tests use a fake HTTPS server and small bodies. A bad checksum cannot become active. A resumed body is hashed from byte 0. A full-body 200 replaces a partial and does not keep the discarded prefix.
-- OkHttp 5.5.1 (Apache-2.0, Maven Central, 22 October 2026) and WorkManager 2.12.0 (Apache-2.0, release notes 23 September 2026). WorkManager’s minSdk is 24. The app minSdk stays 29.
-- The manifest adds `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It still has no `RECORD_AUDIO` and no microphone foreground-service type. Cleartext is off.
-- WorkManager’s own manifest merge adds `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `FOREGROUND_SERVICE`. Those stay. The library needs them. `SystemForegroundService` is merged with `foregroundServiceType="dataSync"`.
-- WorkManager 2.12.0 can throw `InvalidForegroundServiceTypeException` on Android 17 when `setForeground` reports type none (issue tracker 577459420). The test phone is Android 14. The worker catches `SecurityException` and `IllegalStateException`, leaves the partial, and does not start the data-sync service.
-- Startup repair enqueues unattended work only for a non-fixture row that is `Paused` with `ProcessDeath`. A user pause stays paused. `ModelDownloadService` returns `START_NOT_STICKY`. `onTimeout` pauses and does not start another data-sync service.
-- The speech engine is not bound. `active_polish_model_id` is still absent. History still has no insert.
+The Models screen still says “Downloads are not available yet.” There is no Download button. The only catalog row is the speech fixture. Production code does not open a socket for that fixture. No real model URL, size, or SHA-256 was added. OkHttp 5.5.1 and WorkManager 2.12.0 are the pins in the table below. The manifest adds `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It has no `RECORD_AUDIO` permission and no microphone foreground-service type. Cleartext is off. WorkManager’s manifest merge adds `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED`, and `FOREGROUND_SERVICE`. Those stay. `SystemForegroundService` is merged with type `dataSync`. WorkManager 2.12.0 can throw `InvalidForegroundServiceTypeException` on Android 17 when `setForeground` reports type none (issue tracker 577459420). The test phone is Android 14. The worker catches `SecurityException` and `IllegalStateException`, leaves the partial, and does not start the data-sync service. `ModelDownloadService` returns `START_NOT_STICKY`. `onTimeout` pauses and does not start another data-sync service. The speech engine is not bound. `active_polish_model_id` is still absent. History still has no insert.
 
 ## MVP acceptance
 
@@ -117,7 +110,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for Prompt 4 on Actions run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, on 21 December 2026. 55 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,139,924 bytes), `unit-test-results` (20,320 bytes), and `room-schema` (1,126 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 3 screens passed on run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, artifact `debug-apk` 12,817,798 bytes. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for Prompt 5 on Actions run [50799763469](https://github.com/mjhr786/voxlocal/actions/runs/50799763469), commit `651d30e`, on 21 December 2026. 64 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,898,476 bytes), `unit-test-results` (23,508 bytes), and `room-schema` (2,242 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 4 catalog passed on run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, artifact `debug-apk` 13,139,924 bytes. The Prompt 3 screens passed on run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, artifact `debug-apk` 12,817,798 bytes. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
