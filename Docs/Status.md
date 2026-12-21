@@ -65,12 +65,13 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 - [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, on 21 December 2026.
 - [x] Actions published artifact `debug-apk` (11,600,613 bytes) and artifact `unit-test-results`.
 - [ ] A Codespace has not been opened. The workflow used the same `.devcontainer/install-android-sdk.sh` on `ubuntu-latest`.
+- [x] The owner installed the debug APK on 21 December 2026. The first screen showed VoxLocal and the tagline. It does not record audio.
 
 ## MVP acceptance
 
 A green compile does not check these. A row is passed only with a date and, where the check is on a phone, the phone’s identity.
 
-- [ ] 1. A phone can install the debug or release APK.
+- [ ] 1. A phone can install the debug or release APK. The owner installed the debug APK on 21 December 2026 and the shell opened. Marketing name, Android version, and RAM are not copied from the device yet, so this row stays open.
 - [ ] 2. The user can grant the microphone permission and select the voice-input provider from in-app instructions.
 - [ ] 3. The app can download the one pinned speech model, verify it, activate it, and delete it.
 - [ ] 4. With the network off, an in-app recording produces text.
