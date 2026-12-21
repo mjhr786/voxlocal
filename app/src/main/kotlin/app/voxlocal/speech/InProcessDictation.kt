@@ -439,7 +439,7 @@ class InProcessDictation(
     private fun startTicker() {
         if (ticker?.isActive == true) return
         ticker = ticks.launch {
-            while (isActive) {
+            while (true) {
                 delay(250)
                 mutex.withLock {
                     val recording = session as? Recording ?: return@withLock

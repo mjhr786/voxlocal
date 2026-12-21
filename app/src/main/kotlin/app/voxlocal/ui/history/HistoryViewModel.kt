@@ -20,15 +20,17 @@ class HistoryViewModel(
     val state: StateFlow<HistoryScreenState> = _state.asStateFlow()
 
     init {
-        val repository = history ?: return
-        viewModelScope.launch {
-            repository.observeAll().collect { entries ->
-                _state.value = HistoryScreenState(
-                    entryCount = entries.size,
-                    entries = entries.map { entry ->
-                        HistoryListItem(id = entry.id.value, deliveredText = entry.deliveredText)
-                    },
-                )
+        val repository = history
+        if (repository != null) {
+            viewModelScope.launch {
+                repository.observeAll().collect { entries ->
+                    _state.value = HistoryScreenState(
+                        entryCount = entries.size,
+                        entries = entries.map { entry ->
+                            HistoryListItem(id = entry.id.value, deliveredText = entry.deliveredText)
+                        },
+                    )
+                }
             }
         }
     }
