@@ -43,7 +43,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 3 | App shell, real screens, unit tests | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Home screenshot matches the empty shell. |
 | 4 | Catalog and state machine, one speech fixture | Done on 21 December 2026. Actions passed, and the owner installed the update on the iQOO Neo 6. The Models and Model detail screenshots match the speech fixture. |
 | 5 | Durable downloader, tested against a fake server | Done on 21 December 2026. Actions passed. The phone kill-and-resume check has not been run. |
-| 6 | Engine spike. One speech model accepted or rejected with measurements | Submitted. Actions has not recorded this build. The phone has not loaded the library. Speed is unmeasured. |
+| 6 | Engine spike. One speech model accepted or rejected with measurements | Actions passed on 21 December 2026. The arm64 library is 16 KB aligned. The phone has not loaded it. Speed is unmeasured. No catalog row. |
 | 7 | In-app recording produces a transcript on a phone | Not started |
 | 8 | System voice-input paths return that transcript | Not started |
 | 9 | Voice keyboard, clipboard fallback, setup instructions | Not started |
@@ -92,7 +92,7 @@ The Models screen still says “Downloads are not available yet.” There is no 
 
 ## Prompt 6 acceptance
 
-- [ ] `./gradlew :app:assembleDebug :app:testDebugUnitTest` has not been recorded for this change. `tools/check_elf_alignment.sh` has not been recorded either.
+- [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50807545115](https://github.com/mjhr786/voxlocal/actions/runs/50807545115), commit `09963ec`, on 21 December 2026. 82 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (16,111,826 bytes), `unit-test-results` (25,534 bytes), and `room-schema` (2,242 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. `tools/check_elf_alignment.sh` passed: every packaged `arm64-v8a` `LOAD` alignment was `0x4000`, `zipalign -c -P 16` passed, and `Java_app_voxlocal_engine_NativeBridge_nativeVersion` is exported. Run [50806097239](https://github.com/mjhr786/voxlocal/actions/runs/50806097239) on `00f15da` failed `:app:configureCMakeDebug`. Run [50806710511](https://github.com/mjhr786/voxlocal/actions/runs/50806710511) on `9645dc6` built the library and then failed the symbol check on a broken pipe.
 - [ ] The owner has not installed this APK. The phone has not loaded the library. Speed is unmeasured.
 - [x] No catalog row was added. `Docs/adr/007-first-asr-model.md` does not exist. No GGUF URL, size, or SHA-256 was added. The 1500 ms stop-to-text figure stays a target.
 
@@ -110,7 +110,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 - [ ] 6. Gboard’s limitation is stated in the UI if the device test still shows it.
 - [ ] 7. Cancel inserts nothing. Stop keeps text even if insertion fails.
 - [ ] 8. History survives leaving the app, and deleting history removes the rows.
-- [ ] 9. Unit tests pass in Actions, and the 16 KB check passes if native code is present.
+- [x] 9. Unit tests pass in Actions, and the 16 KB check passes if native code is present. Passed 21 December 2026 on Actions run [50807545115](https://github.com/mjhr786/voxlocal/actions/runs/50807545115), commit `09963ec`. 82 tests, 0 failures, 0 skipped. `llvm-readelf` reported `LOAD` alignment `0x4000`, and `zipalign -c -P 16` passed.
 - [ ] 10. No cloud inference, account, or backend is required.
 - [ ] 11. Every successful transcript runs the polish stage. Delivered text is the deterministic cleanup until Prompt 12 accepts a language model. A model that does not fit beside speech, or that misses the polish deadline, is rejected in an ADR. Dictation still delivers the deterministic text. There is no cloud polish.
 
@@ -118,7 +118,7 @@ A green compile does not check these. A row is passed only with a date and, wher
 
 | Command | Result |
 | --- | --- |
-| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for Prompt 5 on Actions run [50799763469](https://github.com/mjhr786/voxlocal/actions/runs/50799763469), commit `651d30e`, on 21 December 2026. 64 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (13,898,476 bytes), `unit-test-results` (23,508 bytes), and `room-schema` (2,242 bytes). Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 4 catalog passed on run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, artifact `debug-apk` 13,139,924 bytes. The Prompt 3 screens passed on run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, artifact `debug-apk` 12,817,798 bytes. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. Prompt 6 is submitted and this command has not been recorded for it. The Windows PC has no Java, so the command has not been run there. |
+| `./gradlew :app:assembleDebug :app:testDebugUnitTest` | Passed for Prompt 6 on Actions run [50807545115](https://github.com/mjhr786/voxlocal/actions/runs/50807545115), commit `09963ec`, on 21 December 2026. 82 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (16,111,826 bytes), `unit-test-results` (25,534 bytes), and `room-schema` (2,242 bytes). `tools/check_elf_alignment.sh` passed, including `zipalign -c -P 16`. Robolectric SDK 35. `targetSdk` stayed 36. The Prompt 5 downloader passed on run [50799763469](https://github.com/mjhr786/voxlocal/actions/runs/50799763469), commit `651d30e`, artifact `debug-apk` 13,898,476 bytes, 64 tests. The Prompt 4 catalog passed on run [50789939254](https://github.com/mjhr786/voxlocal/actions/runs/50789939254), commit `fd03ef1`, artifact `debug-apk` 13,139,924 bytes. The Prompt 3 screens passed on run [50780170917](https://github.com/mjhr786/voxlocal/actions/runs/50780170917), commit `83cdf72`, artifact `debug-apk` 12,817,798 bytes. The Prompt 2 shell passed on run [50768311324](https://github.com/mjhr786/voxlocal/actions/runs/50768311324), commit `26c0f36`, artifact `debug-apk` 11,600,613 bytes. The Windows PC has no Java, so the command has not been run there. |
 
 ## Pinned versions
 
@@ -132,7 +132,7 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | compileSdk | 37.2 (`compileSdk` 37, `compileSdkMinor` 2) | — | Owner accepted compile SDK 37 on 21 December 2026. Actions run 1 showed Compose 1.13.1 requires 37.1 or newer. The Gradle message names 37.2. AGP 9.5.3 is above the 9.4.0 minimum for API 37.2 on the AGP page updated 17 December 2026. |
 | targetSdk | 36 | — | Unchanged. Play’s target API page, 16 December 2026, requires 36 or higher for a new phone app. |
 | minSdk | 29 | — | Baseline. |
-| NDK | 30.0.16248370 (r30 LTS) | Apache-2.0 | NDK downloads page, 9 December 2026, latest LTS. r31 is a beta. 16 KB alignment by default began in r28. The native milestone still proves it with `llvm-readelf`. |
+| NDK | 30.0.16248370 (r30 LTS) | Apache-2.0 | NDK downloads page, 9 December 2026, latest LTS. r31 is a beta. 16 KB alignment by default began in r28. Actions run [50807545115](https://github.com/mjhr786/voxlocal/actions/runs/50807545115) confirmed `LOAD` alignment `0x4000` with `llvm-readelf`. |
 | Build-tools | 36.0.0 | — | AGP 9.5 release notes: minimum and default. |
 | Platform | `platforms/android-37.2` | — | Actions run 1 installed `platforms/android-37.0` and Gradle rejected it. `platforms/android-37` is not a package. |
 | Command-line tools | 15859902 | — | `commandlinetools-linux-15859902_latest.zip` returned HTTP 200 on 21 December 2026. |
@@ -152,7 +152,7 @@ Checked 21 December 2026. The catalog is `gradle/libs.versions.toml`.
 | WorkManager | 2.12.0 | Apache-2.0 | WorkManager release notes, 23 September 2026, latest stable. Not expedited. The unattended job requires a connected network. |
 | transcribe.cpp | 0.6.0 (`fcdf11ce393741db1bf7a84c9d3b6d74c6684866`) | MIT | Source tarball pinned in `app/src/main/cpp/CMakeLists.txt`. ggml is the vendored tree in that tarball, upstream commit `2ca32666e16586ff4e8008b8c92f2e534b8e4f51`, also MIT. CPU only. No model file. |
 
-`active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is bound, and no speech file is resident. Startup repair pauses a dead transfer and enqueues unattended work for a non-fixture `Paused` / `ProcessDeath` row. A user pause is not resumed. The manifest has `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It has no `RECORD_AUDIO` permission and no microphone foreground-service type. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum. No real model URL is pinned. Prompt 6 is submitted, and its Actions run is not recorded yet.
+`active_model_id` is the DataStore cache of the Room speech row. `active_polish_model_id` is still absent. The speech engine is bound, and no speech file is resident. Startup repair pauses a dead transfer and enqueues unattended work for a non-fixture `Paused` / `ProcessDeath` row. A user pause is not resumed. The manifest has `INTERNET`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_DATA_SYNC`, and `POST_NOTIFICATIONS`. It has no `RECORD_AUDIO` permission and no microphone foreground-service type. The fixture `minimumRamBytes` of 0 and the version `fixture` are not a measurement of the iQOO Neo 6. Room schema version 1 from the Prompt 4 compile is committed at `app/schemas/debug/app.voxlocal.data.db.AppDatabase/1.json`. The digest on the fixture is a sentinel of 64 `f` characters, not a model-card checksum. No real model URL is pinned. Prompt 6 compiled on Actions. The phone has not loaded the library, and speed is unmeasured.
 
 ## Challenges
 

@@ -8,7 +8,7 @@
 
 ## Context
 
-The speech engine and the polish language model are chosen as a strategy in ADR 003. The speech library is now pinned. Actions has not yet compiled it, the phone has not loaded it, and neither engine has been measured. This record exists so later prompts do not treat the strategy as a passing benchmark.
+The speech engine and the polish language model are chosen as a strategy in ADR 003. Actions run 50807545115 compiled the pinned speech library and passed the 16 KB check. The phone has not loaded it, and neither engine has been measured. This record exists so later prompts do not treat the strategy as a passing benchmark.
 
 The test device is the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, with RAM reported as 8 + 8 GB on 21 December 2026. The same figures are in `Docs/Status.md`. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
 
@@ -22,7 +22,7 @@ The test device is the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, with RA
 - The first speech model to measure is OpenAI Whisper Small, multilingual. The exact GGUF file, URL, byte size, card license, and SHA-256 are written only in `Docs/adr/007-first-asr-model.md`, and only after that file is fetched and a measurement on the owner’s personal phone exists. If that phone check is not run, the spike does not add a catalog row and does not call the model approved.
 - Capture, once the recorder exists: `AudioRecord`, `VOICE_RECOGNITION`, 16 kHz mono PCM16, with one 48 kHz retry if 16 kHz does not open. Resample in-process. The 31-tap Hamming filter at a 7600 Hz cutoff is an unmeasured starting point, not a measured anti-alias design. No signal-to-noise claim is made.
 - The first phone transcript sends the whole clip. Silero trim is the next commit on that milestone. VAD is not in the speech-library change. VAD failure falls back to the untrimmed clip.
-- Speed stays **unmeasured**. The 1500 ms stop-to-text figure is a target. It is not a result. Actions has not yet recorded this build. The phone has not loaded the library. Settings shows the version only after that install. A JVM test shows “Speech engine is not loaded.”
+- Speed stays **unmeasured**. The 1500 ms stop-to-text figure is a target. It is not a result. Actions run 50807545115 recorded the build and the 16 KB check. The phone has not loaded the library. Settings shows the version only after that install. A JVM test shows “Speech engine is not loaded.”
 
 ## Consequences
 
