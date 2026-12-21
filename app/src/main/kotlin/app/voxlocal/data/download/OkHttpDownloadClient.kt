@@ -4,6 +4,7 @@ import app.voxlocal.domain.download.DownloadRequest
 import app.voxlocal.domain.download.DownloadTransport
 import app.voxlocal.domain.download.OpenedDownload
 import app.voxlocal.domain.download.RedirectRejectedException
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -20,12 +21,11 @@ internal fun productionBuilder(versionName: String): OkHttpClient.Builder {
     return OkHttpClient.Builder()
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .followSslRedirects(true)
+        .followRedirects(false)
+        .followSslRedirects(false)
         .cache(null)
         .addInterceptor(UserAgentInterceptor(versionName))
         .addInterceptor(HttpsOnlyInterceptor())
-        .addNetworkInterceptor(HttpsOnlyInterceptor())
 }
 
 class OkHttpDownloadClient(
@@ -58,10 +58,33 @@ private class UserAgentInterceptor(
     }
 }
 
+/**
+ * Follows redirects before OkHttp opens the next socket.
+ * A network interceptor runs only after the connection, which is too late to reject cleartext.
+ */
 private class HttpsOnlyInterceptor : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
-        if (chain.request().url.scheme != "https") throw RedirectRejectedException()
-        return chain.proceed(chain.request())
+        var request = chain.request()
+        var followed = 0
+        while (true) {
+            if (request.url.scheme != "https") throw RedirectRejectedException()
+            val response = chain.proceed(request)
+            val location = redirectLocation(response) ?: return response
+            val target = request.url.resolve(location)
+            if (target == null || target.scheme != "https") {
+                response.close()
+                throw RedirectRejectedException()
+            }
+            response.close()
+            followed++
+            if (followed > MAX_REDIRECTS) throw IOException("too many redirects")
+            request = request.newBuilder().url(target).build()
+        }
+    }
+
+    private fun redirectLocation(response: Response): String? {
+        if (response.code !in REDIRECT_CODES) return null
+        return response.header("Location")
     }
 }
 
@@ -76,3 +99,5 @@ private fun resourceSize(response: Response): Long? {
 
 private const val CONNECT_TIMEOUT_SECONDS = 15L
 private const val READ_TIMEOUT_SECONDS = 30L
+private const val MAX_REDIRECTS = 5
+private val REDIRECT_CODES = setOf(300, 301, 302, 303, 307, 308)

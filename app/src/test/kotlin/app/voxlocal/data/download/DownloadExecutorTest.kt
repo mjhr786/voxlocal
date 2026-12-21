@@ -212,7 +212,7 @@ class DownloadExecutorTest {
         val clearError = runCatching {
             clear.newCall(Request.Builder().url("http://example.invalid/model.gguf").build()).execute()
         }.exceptionOrNull()
-        assertTrue(clearError.isRedirectRejected())
+        assertTrue(clearError?.javaClass?.name ?: "no exception", clearError.isRedirectRejected())
         withHttpsServer { server, transport ->
             server.enqueue(
                 MockResponse.Builder()
@@ -224,7 +224,7 @@ class DownloadExecutorTest {
             val redirected = runCatching {
                 transport.open(DownloadRequest(server.url("/model.gguf").toString(), null)).close()
             }.exceptionOrNull()
-            assertTrue(redirected.isRedirectRejected())
+            assertTrue(redirected?.javaClass?.name ?: "no exception", redirected.isRedirectRejected())
             assertEquals(1, server.requestCount)
         }
     }
