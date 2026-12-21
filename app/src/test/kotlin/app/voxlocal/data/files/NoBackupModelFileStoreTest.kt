@@ -36,9 +36,14 @@ class NoBackupModelFileStoreTest {
             val ignoredPartial = store.inspect(id, ModelPaths.partialRelative(id))
             assertEquals(facts.sha256Hex, ignoredPartial.sha256Hex)
 
+            val leftover = root.resolve(managedBackupRelative(id))
+            leftover.parentFile.mkdirs()
+            leftover.writeBytes("previous".toByteArray())
+
             store.deleteManaged(id)
             assertFalse(managed.exists())
             assertFalse(partial.exists())
+            assertFalse(leftover.exists())
             assertEquals("secret", outside.readText())
             assertFalse(store.inspect(id, ModelPaths.finalRelative(id)).exists)
         } finally {

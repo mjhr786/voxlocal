@@ -8,6 +8,9 @@ import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
 
+/** Relative path of the copy kept while a verified replacement moves into place. */
+internal fun managedBackupRelative(id: ModelId): String = "${ModelPaths.finalRelative(id)}.bak"
+
 /**
  * Writes only under [root], which is `noBackupFilesDir`.
  * A verified file is replaced only after the new partial has been renamed into place.
@@ -37,7 +40,7 @@ internal class ManagedModelFiles(
             if (source.renameTo(target)) return true
             return copyThenDelete(source, target)
         }
-        val backup = confined("${ModelPaths.finalRelative(id)}.bak")
+        val backup = confined(managedBackupRelative(id))
         if (!target.renameTo(backup)) return false
         val moved = source.renameTo(target) || copyThenDelete(source, target)
         if (moved) {

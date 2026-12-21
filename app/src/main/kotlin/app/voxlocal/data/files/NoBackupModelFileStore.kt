@@ -29,6 +29,7 @@ class NoBackupModelFileStore(
 
     override fun deleteManaged(modelId: ModelId) {
         resolve(ModelPaths.finalRelative(modelId))?.delete()
+        resolve(managedBackupRelative(modelId))?.delete()
         resolve(ModelPaths.partialRelative(modelId))?.delete()
     }
 
