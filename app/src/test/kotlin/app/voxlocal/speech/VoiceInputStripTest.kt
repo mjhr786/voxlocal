@@ -1,0 +1,28 @@
+package app.voxlocal.speech
+
+import android.app.Application
+import android.view.View
+import android.widget.FrameLayout
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class)
+class VoiceInputStripTest {
+    @Test
+    fun unboundedMeasureKeepsAVisibleFloor() {
+        val context = RuntimeEnvironment.getApplication()
+        val strip = voiceInputStrip(context, View(context))
+        strip.measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED),
+        )
+        val floor = (VoiceImeStripMinHeight.value * context.resources.displayMetrics.density).toInt()
+        assertTrue(strip.measuredHeight >= floor)
+        assertTrue(strip.getChildAt(0).layoutParams.height == FrameLayout.LayoutParams.WRAP_CONTENT)
+    }
+}

@@ -1,9 +1,11 @@
 package app.voxlocal.speech
 
+import android.content.Context
 import android.content.Intent
 import android.inputmethodservice.InputMethodService
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -13,6 +15,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.setViewTreeLifecycleOwner
 import androidx.lifecycle.setViewTreeViewModelStoreOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import app.voxlocal.R
 import app.voxlocal.VoxLocalApp
 import app.voxlocal.domain.session.DictationState
 import app.voxlocal.domain.session.SessionOrigin
@@ -74,8 +77,11 @@ class VoiceInputMethodService : InputMethodService() {
                 )
             }
         }
-        return compose
+        return voiceInputStrip(this, compose)
     }
+
+    /** The strip is the whole input method. A reported hardware keyboard must not hide it. */
+    override fun onEvaluateInputViewShown(): Boolean = true
 
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
@@ -162,4 +168,22 @@ class VoiceInputMethodService : InputMethodService() {
             false
         }
     }
+}
+
+/**
+ * The input-method window measures this view with an unbounded height.
+ * The floor keeps the first layout pass visible before Compose reports a size.
+ */
+internal fun voiceInputStrip(context: Context, content: View): FrameLayout {
+    val strip = FrameLayout(context)
+    strip.minimumHeight = (VoiceImeStripMinHeight.value * context.resources.displayMetrics.density).toInt()
+    strip.setBackgroundColor(context.getColor(R.color.window_background))
+    strip.addView(
+        content,
+        FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.WRAP_CONTENT,
+        ),
+    )
+    return strip
 }
