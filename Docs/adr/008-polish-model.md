@@ -23,7 +23,7 @@ Text cleanup already runs on the phone as deterministic text. Prompt 12 adds one
 - The catalog id is `qwen2.5-0.5b-instruct`. The display name is “Qwen 0.5B”. There is no polish fixture.
 - The context cap in the app is 512. Generation stops at 96 tokens. The system prompt only edits dictated text. A blank result, a chat marker, a reply that is much longer than the transcript, a throw, speech that already used 1500 ms, or the 2000 ms hang cap returns the deterministic text.
 - Speech stays loaded. A polish load failure unloads only the polish handle. The verified file is not deleted when the load runs out of memory.
-- The debug APK does not contain the file. Git does not contain the file. Actions does not download it.
+- The debug APK does not contain the file. Git does not contain the file. Actions does not download it. Actions run 52106142422 on commit `8d21dad` built `libvoxlocal_polish.so` on 27 December 2026. That build does not load the file and does not approve it.
 - Peak memory and polish duration are not measured. This ADR does not approve the file.
 
 ## Phone
