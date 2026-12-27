@@ -310,6 +310,66 @@ class CatalogRoomTest {
         }
     }
 
+    @Test
+    fun cancelOfAnUnverifiedTransferRemovesTheManagedFiles() = runBlocking {
+        val entry = speech("cancel-asr")
+        harness(listOf(entry)).use { stand ->
+            stand.jobs.saveAll(
+                listOf(
+                    downloaded(entry).copy(
+                        state = DownloadState.Downloading,
+                        checksumResult = ChecksumResult.NotChecked,
+                        remoteSize = null,
+                    ),
+                ),
+            )
+            assertEquals(CommandResult.Applied, stand.coordinator.cancel(entry.id))
+            val job = stand.jobs.all().single()
+            assertEquals(DownloadState.NotDownloaded, job.state)
+            assertEquals(ChecksumResult.NotChecked, job.checksumResult)
+            assertEquals(listOf(entry.id.value), stand.files.deleted)
+        }
+    }
+
+    @Test
+    fun cancelKeepsAVerifiedFileAndDeletesOnlyThePartial() = runBlocking {
+        val entry = speech("kept-download")
+        harness(listOf(entry)).use { stand ->
+            stand.files.put(entry.id, sha = entry.sha256Hex, size = entry.sizeBytes)
+            stand.jobs.saveAll(listOf(downloaded(entry).copy(state = DownloadState.Downloading)))
+            assertEquals(CommandResult.Applied, stand.coordinator.cancel(entry.id))
+            assertEquals(DownloadState.Downloaded, stand.jobs.all().single().state)
+            assertEquals(listOf("partial:${entry.id.value}"), stand.files.deleted)
+            assertTrue(stand.files.inspect(entry.id, null).exists)
+        }
+    }
+
+    @Test
+    fun anActiveRowCannotBeCancelled() = runBlocking {
+        val entry = speech("active-asr")
+        harness(listOf(entry)).use { stand ->
+            stand.files.put(entry.id, sha = entry.sha256Hex, size = entry.sizeBytes)
+            stand.jobs.saveAll(listOf(downloaded(entry).copy(state = DownloadState.Active)))
+            assertEquals(
+                CommandResult.Rejected(DownloadError.Unknown),
+                stand.coordinator.cancel(entry.id),
+            )
+            assertEquals(DownloadState.Active, stand.jobs.all().single().state)
+            assertEquals(emptyList<String>(), stand.files.deleted)
+        }
+    }
+
+    @Test
+    fun aFixtureCannotBeCancelled() = runBlocking {
+        harness(listOf(FixtureCatalog.speech)).use { stand ->
+            assertEquals(
+                CommandResult.Rejected(DownloadError.FixtureBlocked),
+                stand.coordinator.cancel(FixtureCatalog.speech.id),
+            )
+            assertEquals(emptyList<String>(), stand.files.deleted)
+        }
+    }
+
     private class Harness(
         val jobs: RoomModelRepository,
         val coordinator: RoomDownloadCoordinator,

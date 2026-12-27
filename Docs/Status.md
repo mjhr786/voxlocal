@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Updated | 21 December 2026 |
+| Updated | 27 December 2026 |
 | Baseline | [InitialAnalysis.md](InitialAnalysis.md) |
 | Plan | [ImplementationPlan.md](ImplementationPlan.md) |
 | Display name | VoxLocal |
@@ -13,6 +13,7 @@
 | Polish | On-device. Deterministic cleanup ships with the first transcript. The language model is not chosen. No cloud polish. |
 | Test phone | iQOO Neo 6. Android 14, Funtouch OS 14. RAM reported by the owner as 8 + 8 GB. Recorded 21 December 2026. |
 | Build | `arm64-v8a` only. `minSdk` 29. `targetSdk` 36. `compileSdk` 37.2. |
+| Device checklist | [DeviceChecklist.md](DeviceChecklist.md). A phone row is passed only with a date. A measured miss is failed. Anything not run stays not run. |
 
 If this file and the baseline disagree, the baseline wins. A contradiction is written here and the pull request stops. It is not redesigned in the same change.
 
@@ -48,7 +49,7 @@ Each prompt is one milestone. The next prompt starts only after this one’s acc
 | 8 | System voice-input paths return that transcript | Actions passed on 21 December 2026. On 21 December 2026 the owner reported that Gboard is the only keyboard on the phone. A non-Gboard voice button has not returned a transcript. The milestone stays open. |
 | 9 | Voice keyboard, clipboard fallback, setup instructions | Actions passed for the first voice-input build. The voice input method does not start the microphone service. The resumed panel does. On 21 December 2026 the owner switched the input method to VoxLocal in a notes app and could not see the VoxLocal panel. The strip now has a finite height and an opaque background. Actions run [52094197299](https://github.com/mjhr786/voxlocal/actions/runs/52094197299) on `c80a772` passed on 27 December 2026. 151 tests, 0 failures, 0 skipped. The 16 KB check passed. The phone has not installed this build. No text has landed in a note. The milestone stays open. Gboard wording stays expected. |
 | 10 | Privacy and lifecycle fixes | Done on 21 December 2026. Actions run 50851460331 on commit `c474ef0` passed. 149 tests, 0 failures, 0 skipped. The 16 KB check passed. Backup, cleartext, logging, model delete, and the recording lifecycle match section 8. Minify stays off. The JNI keep rule is applied when Prompt 13 turns minify on. |
-| 11 | CI reports and the device checklist filled with real results | Not started |
+| 11 | CI reports and the device checklist filled with real results | Checklist written on 27 December 2026. Passed, failed, and not-run rows use only reports already on this page. The Actions run for these tests is not recorded yet. Milestones 6, 8, and 9 stay open. |
 | 12 | On-device polish language model, measured, or an ADR that rejects it | Not started |
 | 13 | Release artifacts, licenses, and store text. No automatic publish | Not started |
 
@@ -130,6 +131,14 @@ Section 8 was checked against the current source. History and model files stay o
 - [x] `Docs/Privacy.md` has a checklist with file references.
 - [x] `./gradlew :app:assembleDebug :app:testDebugUnitTest` passed on Actions run [50851460331](https://github.com/mjhr786/voxlocal/actions/runs/50851460331), commit `c474ef0`, on 21 December 2026. 149 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (16,300,281 bytes), `unit-test-results` (36,231 bytes), and `room-schema` (2,242 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. `tools/check_elf_alignment.sh` passed: every packaged `arm64-v8a` `LOAD` alignment was `0x4000`, `zipalign -c -P 16` passed, and `Java_app_voxlocal_engine_NativeBridge_nativeVersion` is exported. The phone has not installed this build.
 
+## Prompt 11
+
+[DeviceChecklist.md](DeviceChecklist.md) records the phone checks. Three rows are passed: the first debug install, the Whisper Small download, and airplane-mode in-app dictation. Two rows are failed: stop-to-text at 7 seconds, and the notes keyboard where the panel was not visible. The other rows are not run. Gboard remains the only keyboard. The bounded strip from Actions run [52094197299](https://github.com/mjhr786/voxlocal/actions/runs/52094197299) has not been installed. This prompt does not start the polish language model and does not close milestones 6, 8, or 9.
+
+The automated gaps filled here are an HTTPS redirect whose final body is the hashed file, a transport failure that stays failed, a cancelled transfer that keeps its partial and pauses, cancel of an unverified download, cancel that keeps a verified file, an active row that cannot be cancelled, a fixture that cannot be cancelled, and history delete-all. Catalog transitions, checksum, resume, resampling, the duration cap, the recognizer session, and the voice-input coordinator were already covered. The workflow already runs the unit tests, uploads `unit-test-results` from `app/build/reports/tests/testDebugUnitTest/**`, and runs `tools/check_elf_alignment.sh`. There is no emulator job.
+
+- [ ] The Actions run for this change is not recorded yet.
+
 ## Whisper Small download
 
 Models can download the pinned Whisper Small Q8_0 file. A finished check activates the row. A failed check does not. Run [50834484392](https://github.com/mjhr786/voxlocal/actions/runs/50834484392) on `79e61ab` compiled and then failed two unit tests. Run [50835692036](https://github.com/mjhr786/voxlocal/actions/runs/50835692036) on `5929b6b` passed on 21 December 2026. 136 tests, 0 failures, 0 skipped. Artifacts: `debug-apk` (16,274,406 bytes), `unit-test-results` (33,597 bytes), and `room-schema` (2,242 bytes). Robolectric ran at SDK 35. `targetSdk` stayed 36. `tools/check_elf_alignment.sh` passed: every packaged `arm64-v8a` `LOAD` alignment was `0x4000`, `zipalign -c -P 16` passed, and `Java_app_voxlocal_engine_NativeBridge_nativeVersion` is exported. Actions did not download the file. On 21 December 2026 the phone did download it and showed it in use. Home then returned one transcript over Wi-Fi. The owner said that response felt a little slow. Later the same day the owner reported that dictation works in airplane mode. On 21 December 2026 the owner timed a short text at 7 seconds to respond. That misses the 1500 ms target. Load time, peak memory, audio duration, and compute time were not recorded. The row is not approved. Milestone 7’s airplane check is met. Milestones 6, 8, and 9 stay open.
@@ -204,6 +213,6 @@ Command-line tools 15859902 deprecates `sdkmanager`. The install script uses `an
 
 ### Downloadable speech file before the phone measurement
 
-The implementation plan said not to add a non-fixture catalog row until a phone measurement was written down. The baseline says not to call the model approved until that measurement, and Prompt 7 says to ship the pinned file through the downloader. The owner required the download through the app before a phone test can exist. The row is downloadable and is not approved. A short text took 7 seconds to respond, which misses 1500 ms. Load time, peak memory, and real-time factor are unrecorded. Milestone 7’s airplane check is met. Milestone 6 stays open. Gboard is the only keyboard, so milestone 8 stays open. The owner switched to VoxLocal in a notes app and could not see the panel. The strip height is now bounded. Actions run 52094197299 on `c80a772` passed on 27 December 2026. 151 tests passed, and the 16 KB check passed. The phone has not installed that build, so milestone 9 stays open. Actions run 50851460331 on `c474ef0` recorded the privacy pass. Milestone 10 is done.
+The implementation plan said not to add a non-fixture catalog row until a phone measurement was written down. The baseline says not to call the model approved until that measurement, and Prompt 7 says to ship the pinned file through the downloader. The owner required the download through the app before a phone test can exist. The row is downloadable and is not approved. A short text took 7 seconds to respond, which misses 1500 ms. Load time, peak memory, and real-time factor are unrecorded. Milestone 7’s airplane check is met. Milestone 6 stays open. Gboard is the only keyboard, so milestone 8 stays open. The owner switched to VoxLocal in a notes app and could not see the panel. The strip height is now bounded. Actions run 52094197299 on `c80a772` passed on 27 December 2026. 151 tests passed, and the 16 KB check passed. The phone has not installed that build, so milestone 9 stays open. Actions run 50851460331 on `c474ef0` recorded the privacy pass. Milestone 10 is done. Prompt 11 wrote [DeviceChecklist.md](DeviceChecklist.md) from these reports. The Actions run for that change is not recorded yet.
 
 No other settled decision is challenged. iOS, Kotlin Multiplatform, an Accessibility Service, a cloud model, and a floating bubble stay out.

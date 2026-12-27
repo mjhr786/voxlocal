@@ -260,7 +260,37 @@ class ViewModelStateTest {
         assertEquals(0, viewModel.state.value.entryCount)
         assertFalse(viewModel.state.value.canDeleteAll)
     }
+
+    @Test
+    fun historyDeleteAllClearsEveryRow() = runTest {
+        val history = ListingHistory()
+        val viewModel = HistoryViewModel(history, copyingClipboard(mutableListOf()))
+        backgroundScope.launch { viewModel.state.collect {} }
+        history.append(stored("one"))
+        history.append(stored("two"))
+        advanceUntilIdle()
+        assertEquals(listOf("one", "two"), viewModel.state.value.entries.map { it.deliveredText })
+        assertTrue(viewModel.state.value.canDeleteAll)
+        viewModel.onDeleteAll()
+        advanceUntilIdle()
+        assertEquals(0, viewModel.state.value.entryCount)
+        assertFalse(viewModel.state.value.canDeleteAll)
+    }
 }
+
+private fun stored(text: String) = NewHistoryEntry(
+    transcript = text,
+    deliveredText = text,
+    polishMode = PolishMode.Deterministic,
+    modelId = ModelId("speech-1"),
+    polishModelId = null,
+    durationMs = 1_000,
+    asrDurationMs = 10,
+    polishDurationMs = 1,
+    language = "en",
+    insertionOutcome = InsertionOutcome.NotRequested,
+    origin = SessionOrigin.InApp,
+)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class MainDispatcherRule : TestWatcher() {

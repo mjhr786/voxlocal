@@ -24,6 +24,8 @@ import app.voxlocal.domain.model.PolicyDecision
 import app.voxlocal.domain.model.ShippingEngine
 import app.voxlocal.domain.model.notDownloadedJob
 import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import java.nio.file.Files
@@ -234,6 +236,94 @@ class DownloadExecutorTest {
             }.exceptionOrNull()
             assertTrue(redirected?.javaClass?.name ?: "no exception", redirected.isRedirectRejected())
             assertEquals(1, server.requestCount)
+        }
+    }
+
+    @Test
+    fun anHttpsRedirectIsFollowedAndTheFinalBodyIsHashed() = runBlocking {
+        val full = "0123456789".toByteArray()
+        val root = tempRoot()
+        try {
+            withHttpsServer { server, transport ->
+                server.enqueue(
+                    MockResponse.Builder()
+                        .code(302)
+                        .addHeader("Location", server.url("/final.gguf").toString())
+                        .body("REDIRECT")
+                        .build(),
+                )
+                server.enqueue(MockResponse.Builder().body(String(full, Charsets.US_ASCII)).build())
+                val entry = entry("speech-small", server.url("/model.gguf").toString(), full.size.toLong(), sha256(full))
+                val jobs = MemoryJobs()
+                jobs.saveAll(listOf(queued(entry.id)))
+                val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+                assertTrue(ready)
+                assertEquals(2, server.requestCount)
+                assertEquals("/model.gguf", server.takeRequest().url.encodedPath)
+                val followed = server.takeRequest()
+                assertEquals("/final.gguf", followed.url.encodedPath)
+                assertEquals("VoxLocal/0.1.0 (Android; arm64-v8a)", followed.headers["User-Agent"])
+                val saved = ManagedModelFiles(root).final(entry.id).readBytes()
+                assertTrue(saved.contentEquals(full))
+                assertFalse(String(saved, Charsets.US_ASCII).contains("REDIRECT"))
+                assertEquals(DownloadState.Downloaded, jobs.all().single().state)
+                assertEquals(ChecksumResult.Match, jobs.all().single().checksumResult)
+            }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aTransportFailureStaysFailedAndDoesNotActivate() = runBlocking {
+        val root = tempRoot()
+        try {
+            val transport = object : DownloadTransport {
+                override suspend fun open(request: DownloadRequest): OpenedDownload {
+                    throw IOException("offline")
+                }
+            }
+            val entry = entry("speech-small", "https://example.invalid/model.gguf", 4, sha256(ByteArray(4)))
+            val jobs = MemoryJobs()
+            jobs.saveAll(listOf(queued(entry.id)))
+            val ready = executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = false)
+            assertFalse(ready)
+            val job = jobs.all().single()
+            assertEquals(DownloadState.Failed, job.state)
+            assertEquals(DownloadError.Http, job.errorCode)
+            assertFalse(ManagedModelFiles(root).final(entry.id).exists())
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun aCancelledTransferKeepsThePartialAndPauses() = runBlocking {
+        val root = tempRoot()
+        try {
+            val transport = object : DownloadTransport {
+                override suspend fun open(request: DownloadRequest): OpenedDownload {
+                    throw CancellationException("stop")
+                }
+            }
+            val entry = entry("speech-small", "https://example.invalid/model.gguf", 4, sha256(ByteArray(4)))
+            val jobs = MemoryJobs()
+            jobs.saveAll(listOf(queued(entry.id)))
+            val files = ManagedModelFiles(root)
+            val partial = files.partial(entry.id)
+            partial.parentFile?.mkdirs()
+            partial.writeBytes("KEEP".toByteArray())
+            val stopped = runCatching {
+                executor(listOf(entry), jobs, root, transport).run(entry.id, pauseOnCancel = true)
+            }.exceptionOrNull()
+            assertTrue(stopped is CancellationException)
+            val job = jobs.all().single()
+            assertEquals(DownloadState.Paused, job.state)
+            assertEquals(null, job.errorCode)
+            assertTrue(partial.readBytes().contentEquals("KEEP".toByteArray()))
+            assertFalse(files.final(entry.id).exists())
+        } finally {
+            root.deleteRecursively()
         }
     }
 }
