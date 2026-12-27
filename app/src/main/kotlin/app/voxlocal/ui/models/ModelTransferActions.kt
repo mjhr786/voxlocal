@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.voxlocal.R
+import app.voxlocal.domain.model.formatStorageSize
 import app.voxlocal.domain.screen.ModelTransferPhase
 
 @Composable
@@ -53,8 +54,8 @@ fun ModelTransferActions(
                 Text(
                     text = stringResource(
                         R.string.model_download_progress,
-                        bytesDownloaded.toString(),
-                        sizeBytes.toString(),
+                        formatStorageSize(bytesDownloaded),
+                        formatStorageSize(sizeBytes),
                     ),
                     style = MaterialTheme.typography.bodyLarge,
                 )

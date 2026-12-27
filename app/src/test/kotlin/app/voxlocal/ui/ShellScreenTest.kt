@@ -211,7 +211,7 @@ class ShellScreenTest {
         }
         compose.onNodeWithText("Whisper Small").assertIsDisplayed()
         compose.onNodeWithText("Download").assertIsDisplayed()
-        compose.onNodeWithText("269751136 bytes").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("269.8 MB").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Apache-2.0").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("multilingual").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Not measured.").performScrollTo().assertIsDisplayed()

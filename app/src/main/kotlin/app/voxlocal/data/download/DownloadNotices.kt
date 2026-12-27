@@ -7,6 +7,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import app.voxlocal.R
+import app.voxlocal.domain.model.formatStorageSize
 
 internal const val DOWNLOAD_NOTIFICATION_ID = 1002
 internal const val DOWNLOAD_CHANNEL_ID = "downloads"
@@ -35,7 +36,11 @@ internal fun downloadNotification(
 ): Notification {
     ensureDownloadChannel(context)
     val text = if (total != null && total > 0) {
-        context.getString(R.string.download_notification_progress, bytes, total)
+        context.getString(
+            R.string.download_notification_progress,
+            formatStorageSize(bytes),
+            formatStorageSize(total),
+        )
     } else {
         context.getString(R.string.download_notification_working)
     }

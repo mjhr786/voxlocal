@@ -64,7 +64,7 @@
     <string name="action_use_model">Use this model</string>
     <string name="model_download_failed">The download did not finish.</string>
     <string name="model_download_starting">Starting the download.</string>
-    <string name="model_download_progress">%1$s of %2$s bytes</string>
+    <string name="model_download_progress">%1$s of %2$s</string>
     <string name="model_download_paused">Download paused.</string>
     <string name="model_download_checking">Checking the file.</string>
     <string name="model_download_ready">The file is on this phone.</string>
@@ -77,7 +77,6 @@
     <string name="model_detail_language">Language</string>
     <string name="model_detail_memory">Memory</string>
     <string name="model_detail_unavailable">Not available yet.</string>
-    <string name="model_detail_bytes">%1$s bytes</string>
     <string name="model_detail_not_real">Not a real model.</string>
     <string name="model_detail_not_measured">Not measured.</string>
     <string name="action_back">Back</string>
@@ -108,7 +107,7 @@
     <string name="permission_microphone_body">VoxLocal uses the microphone to dictate on this phone. Audio stays on the device.</string>
     <string name="download_channel_name">Downloads</string>
     <string name="download_notification_title">Model</string>
-    <string name="download_notification_progress">%1$d of %2$d bytes</string>
+    <string name="download_notification_progress">%1$s of %2$s</string>
     <string name="download_notification_working">Downloading</string>
     <string name="settings_voice_input">Choose VoxLocal in the system voice-input settings. This app cannot select it for you.</string>
 </resources>

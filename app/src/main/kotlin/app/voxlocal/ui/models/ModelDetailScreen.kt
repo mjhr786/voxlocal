@@ -15,6 +15,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.voxlocal.R
+import app.voxlocal.domain.model.formatStorageSize
 import app.voxlocal.domain.screen.ModelDetailScreenState
 import app.voxlocal.ui.UnavailableCopy
 
@@ -94,7 +95,7 @@ fun ModelDetailScreen(
 private fun sizeValue(state: ModelDetailScreenState): String? {
     val size = state.sizeBytes ?: return null
     if (!state.hasModel) return null
-    return stringResource(R.string.model_detail_bytes, size.toString())
+    return formatStorageSize(size)
 }
 
 @Composable
@@ -103,7 +104,7 @@ private fun memoryValue(state: ModelDetailScreenState): String? {
     val ram = state.minimumRamBytes
     if (state.fixture) return stringResource(R.string.model_detail_not_real)
     if (ram == null || ram == 0L) return stringResource(R.string.model_detail_not_measured)
-    return stringResource(R.string.model_detail_bytes, ram.toString())
+    return formatStorageSize(ram)
 }
 
 @Composable
