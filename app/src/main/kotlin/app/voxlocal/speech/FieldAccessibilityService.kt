@@ -19,6 +19,7 @@ import app.voxlocal.domain.screen.bubbleMayInsert
 import app.voxlocal.domain.screen.bubbleMayShow
 import app.voxlocal.domain.screen.chromeFor
 import app.voxlocal.domain.text.spliceAtSelection
+import app.voxlocal.domain.text.textWithoutHint
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -199,7 +200,11 @@ class FieldAccessibilityService : AccessibilityService() {
             if (!bubbleMayInsert(field)) {
                 false
             } else {
-                val current = node.text?.toString().orEmpty()
+                val current = textWithoutHint(
+                    reported = node.text?.toString().orEmpty(),
+                    hint = node.hintText?.toString(),
+                    showingHint = node.isShowingHintText,
+                )
                 val next = spliceAtSelection(
                     current,
                     node.textSelectionStart,

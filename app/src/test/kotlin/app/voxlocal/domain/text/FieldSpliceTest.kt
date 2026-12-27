@@ -21,4 +21,22 @@ class FieldSpliceTest {
         assertEquals("abcdhello", spliceAtSelection("abcd", 99, 120, "hello"))
         assertEquals("ab", spliceAtSelection("ab", 0, 0, ""))
     }
+
+    @Test
+    fun anEmptyFieldDropsItsHintBeforeTheRecordingIsAdded() {
+        val search = textWithoutHint("Ask anything", "Ask anything", showingHint = true)
+        assertEquals("hello", spliceAtSelection(search, -1, -1, "hello"))
+        val message = textWithoutHint("Message", "Message", showingHint = false)
+        assertEquals("hello", spliceAtSelection(message, -1, -1, "hello"))
+        assertEquals("", textWithoutHint("Ask anything", null, showingHint = true))
+    }
+
+    @Test
+    fun realTextStaysWhenItIsNotTheHint() {
+        assertEquals("hello", textWithoutHint("hello", "Message", showingHint = false))
+        assertEquals(
+            "Ask anything today",
+            textWithoutHint("Ask anything today", "Ask anything", showingHint = false),
+        )
+    }
 }
