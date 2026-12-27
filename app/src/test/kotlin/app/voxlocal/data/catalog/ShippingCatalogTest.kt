@@ -1,6 +1,8 @@
 package app.voxlocal.data.catalog
 
 import app.voxlocal.domain.model.DownloadState
+import app.voxlocal.domain.model.PolishEngine
+import app.voxlocal.domain.model.QwenPolish
 import app.voxlocal.domain.model.WhisperSmall
 import app.voxlocal.domain.model.notDownloadedJob
 import app.voxlocal.domain.screen.ModelTransferPhase
@@ -28,10 +30,23 @@ class ShippingCatalogTest {
         assertFalse(speech.isFixture)
         assertTrue(ShippingCatalog.entries.any { it.isFixture })
 
+        val polish = ShippingCatalog.polish
+        assertEquals(QwenPolish.ID, polish.id)
+        assertEquals("Qwen 0.5B", polish.displayName)
+        assertEquals("Q4_K_M", polish.version)
+        assertEquals(listOf("en"), polish.languages)
+        assertEquals(PolishEngine.ID, polish.engineId)
+        assertEquals(QwenPolish.SIZE_BYTES, polish.sizeBytes)
+        assertEquals(QwenPolish.SHA256, polish.sha256Hex)
+        assertEquals("Apache-2.0", polish.licenseName)
+        assertFalse(polish.isFixture)
+
         val models = ShippingCatalog.modelsScreenState()
         assertTrue(models.downloadsAvailable)
         assertFalse(models.transcriptionAvailable)
-        assertFalse(models.polishAvailable)
+        assertTrue(models.polishAvailable)
+        assertEquals("Qwen 0.5B", models.polish.single().displayName)
+        assertEquals(ModelTransferPhase.NotDownloaded, models.polish.single().phase)
         assertEquals(ModelTransferPhase.NotDownloaded, models.speech.first { !it.fixture }.phase)
         assertEquals(ModelTransferPhase.Unavailable, models.speech.first { it.fixture }.phase)
 

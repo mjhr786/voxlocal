@@ -1,17 +1,19 @@
 package app.voxlocal.domain.text
 
 import app.voxlocal.domain.audio.ElapsedClock
+import app.voxlocal.domain.model.ModelId
 import app.voxlocal.domain.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
 
 interface TextPolish {
-    suspend fun polish(transcript: String): PolishResult
+    suspend fun polish(transcript: String, speechElapsedMs: Long = 0L): PolishResult
 }
 
 data class PolishResult(
     val deliveredText: String,
     val mode: PolishMode,
     val durationMs: Long,
+    val modelId: ModelId? = null,
 )
 
 enum class PolishMode {
@@ -27,7 +29,7 @@ class DeterministicPolish(
     private val settings: SettingsRepository,
     private val clock: ElapsedClock,
 ) : TextPolish {
-    override suspend fun polish(transcript: String): PolishResult {
+    override suspend fun polish(transcript: String, speechElapsedMs: Long): PolishResult {
         val started = clock.elapsedRealtime()
         val trailing = settings.settings.first().trailingSpace
         val delivered = cleanup(transcript, trailing)

@@ -163,6 +163,7 @@ data class PolishReady(
     val deliveredText: String,
     val mode: PolishMode,
     val durationMs: Long,
+    val polishModelId: String? = null,
 ) : SessionEvent
 
 data class PolishFallback(
@@ -191,6 +192,7 @@ data class HistoryDraft(
     val language: String?,
     val origin: SessionOrigin,
     val outcome: InsertionOutcome,
+    val polishModelId: String? = null,
 )
 
 sealed interface SessionEffect
@@ -210,7 +212,10 @@ data object DiscardAudio : SessionEffect
 
 data object ResampleAndInfer : SessionEffect
 
-data class PolishTranscript(val transcript: String) : SessionEffect
+data class PolishTranscript(
+    val transcript: String,
+    val asrDurationMs: Long,
+) : SessionEffect
 
 data object DropResultWhenReady : SessionEffect
 

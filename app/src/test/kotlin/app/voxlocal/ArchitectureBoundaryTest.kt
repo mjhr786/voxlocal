@@ -152,8 +152,9 @@ class ArchitectureBoundaryTest {
         val shipping = main.resolve("kotlin/app/voxlocal/data/catalog/ShippingCatalog.kt").readText()
         assertTrue(shipping.contains("isFixture = false"))
         assertTrue(shipping.contains("WhisperSmall"))
+        assertTrue(shipping.contains("QwenPolish"))
         assertTrue(shipping.contains("FixtureCatalog.speech"))
-        assertFalse(shipping.contains("ModelRole.Polish"))
+        assertTrue(shipping.contains("ModelRole.Polish"))
         val entries = main.walkTopDown()
             .filter { it.isFile && it.extension == "kt" && it.readText().contains("override val entries") }
             .map { it.name }

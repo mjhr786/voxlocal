@@ -43,6 +43,20 @@ jobs:
       - name: Check 16 KB ELF alignment
         run: bash tools/check_elf_alignment.sh app/build/outputs/apk/debug/app-debug.apk
 
+      - name: Assemble release APK and bundle
+        run: ./gradlew :app:assembleRelease :app:bundleRelease --stacktrace
+
+      - name: Check 16 KB ELF alignment of the release APK
+        run: bash tools/check_elf_alignment.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Sign release artifacts when secrets are present
+        env:
+          VOXLOCAL_KEYSTORE_BASE64: ${{ secrets.VOXLOCAL_KEYSTORE_BASE64 }}
+          VOXLOCAL_KEYSTORE_PASSWORD: ${{ secrets.VOXLOCAL_KEYSTORE_PASSWORD }}
+          VOXLOCAL_KEY_ALIAS: ${{ secrets.VOXLOCAL_KEY_ALIAS }}
+          VOXLOCAL_KEY_PASSWORD: ${{ secrets.VOXLOCAL_KEY_PASSWORD }}
+        run: bash tools/sign_release.sh
+
       - name: Upload debug APK
         if: always()
         uses: actions/upload-artifact@v4
@@ -58,6 +72,22 @@ jobs:
           name: unit-test-results
           path: app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: ignore
+
+      - name: Upload release APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload release bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-aab
+          path: app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
 
       - name: Upload Room schema
         if: always()

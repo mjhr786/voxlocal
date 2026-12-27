@@ -35,4 +35,9 @@ class FakeSettingsRepository(
         if (failActiveWrite) throw IllegalStateException("cache")
         state.update { it.copy(activeModelId = modelId?.takeIf { id -> id.isNotEmpty() }) }
     }
+
+    override suspend fun setActivePolishModelId(modelId: String?) {
+        if (failActiveWrite) throw IllegalStateException("cache")
+        state.update { it.copy(activePolishModelId = modelId?.takeIf { id -> id.isNotEmpty() }) }
+    }
 }

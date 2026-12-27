@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Fails when a packaged arm64-v8a LOAD segment is aligned below 16 KB,
-# when another ABI is present, or when the speech JNI symbol is missing.
+# when another ABI is present, or when a required JNI symbol is missing.
 # zipalign -P 16 runs only when the pinned build-tools binary accepts -P.
 set -euo pipefail
 
@@ -48,11 +48,15 @@ if [[ ${#sos[@]} -eq 0 ]]; then
 fi
 
 speech=""
+polish=""
 for so in "${sos[@]}"; do
     name="$(basename "${so}")"
     echo "Checking ${name}"
     if [[ "${name}" == "libvoxlocal_speech.so" ]]; then
         speech="${so}"
+    fi
+    if [[ "${name}" == "libvoxlocal_polish.so" ]]; then
+        polish="${so}"
     fi
     mapfile -t aligns < <("${readelf}" -l -W "${so}" | awk '/LOAD/ { print $NF }')
     if [[ ${#aligns[@]} -eq 0 ]]; then
@@ -79,18 +83,28 @@ if [[ -z "${speech}" ]]; then
     echo "libvoxlocal_speech.so is not in the APK" >&2
     exit 1
 fi
-
-symbol="Java_app_voxlocal_engine_NativeBridge_nativeVersion"
-# Write the table first. grep -q closes the pipe early, and pipefail then
-# treats the resulting SIGPIPE from llvm-nm as a missing symbol.
-nm_out="${work}/speech-nm.txt"
-"${nm}" -D "${speech}" > "${nm_out}"
-if ! grep -q " ${symbol}$" "${nm_out}"; then
-    echo "Missing dynamic symbol ${symbol}" >&2
-    cat "${nm_out}" >&2
+if [[ -z "${polish}" ]]; then
+    echo "libvoxlocal_polish.so is not in the APK" >&2
     exit 1
 fi
-echo "Symbol ${symbol} is exported"
+
+# Write the table first. grep -q closes the pipe early, and pipefail then
+# treats the resulting SIGPIPE from llvm-nm as a missing symbol.
+require_symbol() {
+    local so="$1"
+    local symbol="$2"
+    local nm_out="$3"
+    "${nm}" -D "${so}" > "${nm_out}"
+    if ! grep -q " ${symbol}$" "${nm_out}"; then
+        echo "Missing dynamic symbol ${symbol}" >&2
+        cat "${nm_out}" >&2
+        exit 1
+    fi
+    echo "Symbol ${symbol} is exported"
+}
+
+require_symbol "${speech}" "Java_app_voxlocal_engine_NativeBridge_nativeVersion" "${work}/speech-nm.txt"
+require_symbol "${polish}" "Java_app_voxlocal_engine_PolishNativeBridge_nativePolishVersion" "${work}/polish-nm.txt"
 
 zipalign="${ANDROID_HOME}/build-tools/36.0.0/zipalign"
 if [[ -x "${zipalign}" ]]; then

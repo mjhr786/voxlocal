@@ -400,7 +400,7 @@ class InProcessDictation(
             ReleaseMic -> capture?.release()
             DiscardAudio -> discard()
             ResampleAndInfer -> scope.launch { resampleAndFinish() }
-            is PolishTranscript -> scope.launch { polishTranscript(effect.transcript) }
+            is PolishTranscript -> scope.launch { polishTranscript(effect.transcript, effect.asrDurationMs) }
             DropResultWhenReady -> dropResult()
             is Persist -> writeHistory(effect)
             is Insert -> deliver(effect)
@@ -467,10 +467,10 @@ class InProcessDictation(
         }
     }
 
-    private suspend fun polishTranscript(transcript: String) {
+    private suspend fun polishTranscript(transcript: String, asrDurationMs: Long) {
         val started = elapsed.elapsedRealtime()
         val result = try {
-            polish.polish(transcript)
+            polish.polish(transcript, asrDurationMs)
         } catch (error: CancellationException) {
             throw error
         } catch (error: OutOfMemoryError) {
@@ -478,13 +478,22 @@ class InProcessDictation(
         } catch (error: Exception) {
             null
         }
+        val polishMs = (elapsed.elapsedRealtime() - started).coerceAtLeast(0)
+        AppLog.event(LogCode.PolishComputed, mapOf("polishMs" to polishMs))
         if (shouldDrop()) return
         if (result == null || result.deliveredText.isBlank()) {
             val trailing = settings.settings.first().trailingSpace
             val fallback = cleanup(transcript, trailing).ifBlank { transcript }
-            apply(PolishFallback(fallback, (elapsed.elapsedRealtime() - started).coerceAtLeast(0)))
+            apply(PolishFallback(fallback, polishMs))
         } else {
-            apply(PolishReady(result.deliveredText, result.mode, result.durationMs))
+            apply(
+                PolishReady(
+                    result.deliveredText,
+                    result.mode,
+                    result.durationMs,
+                    result.modelId?.value,
+                ),
+            )
         }
     }
 
@@ -498,7 +507,7 @@ class InProcessDictation(
                     deliveredText = draft.deliveredText,
                     polishMode = draft.polishMode,
                     modelId = ModelId(draft.modelId),
-                    polishModelId = null,
+                    polishModelId = draft.polishModelId?.let(::ModelId),
                     durationMs = draft.durationMs,
                     asrDurationMs = draft.asrDurationMs,
                     polishDurationMs = draft.polishDurationMs,

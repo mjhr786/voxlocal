@@ -1,5 +1,7 @@
-# Minify stays off until the release pull request. The keep rule is already here
-# so the JNI class name cannot be renamed once minify is turned on.
+# Release minify is on. Debug stays unminified. Keep the JNI class names.
 -keep class app.voxlocal.engine.NativeBridge {
+    native <methods>;
+}
+-keep class app.voxlocal.engine.PolishNativeBridge {
     native <methods>;
 }

@@ -61,6 +61,7 @@ enum class ModelTransferPhase {
 
 data class ModelsScreenState(
     val speech: List<SpeechCatalogRow>,
+    val polish: List<SpeechCatalogRow> = emptyList(),
     val polishAvailable: Boolean,
     val downloadsAvailable: Boolean,
     val transcriptionAvailable: Boolean,
@@ -68,6 +69,7 @@ data class ModelsScreenState(
     companion object {
         val Empty = ModelsScreenState(
             speech = emptyList(),
+            polish = emptyList(),
             polishAvailable = false,
             downloadsAvailable = false,
             transcriptionAvailable = false,

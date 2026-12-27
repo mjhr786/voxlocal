@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VoxLocal privacy</title>
+  <style>
+    body { font-family: Georgia, serif; line-height: 1.5; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #142222; background: #f4f7f7; }
+    h1, h2 { font-family: system-ui, sans-serif; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-bottom: 1px solid #c5d0d0; text-align: left; vertical-align: top; padding: 0.4rem; }
+  </style>
+</head>
+<body>
+  <h1>VoxLocal privacy</h1>
+  <p>VoxLocal dictates on this phone. The speech model and the text cleanup both run here. There is no account and no VoxLocal server. This page is the hostable copy of the privacy statement. It is not a backend.</p>
+
+  <h2>What stays on the phone</h2>
+  <p>A recording is a temporary file in the app cache. The app deletes it when the session ends, and again when the app process starts. Android does not include the cache in backup.</p>
+  <p>The transcript and the cleaned text are rows in the app database on this phone. Cloud backup and phone-to-phone transfer skip that database. An app update does not delete it.</p>
+  <p>Model files live in app storage that Android already keeps out of backup. Deleting a model in the app deletes the finished file and a half-finished download. A download that fails its check does not replace a file that already passed the check.</p>
+  <p>Settings can be restored by Android backup. Those settings are the duration limit, the trailing-space switch, whether onboarding is finished, and cached names of the active speech model and the active cleanup model. A cached name is not the model file. If the file is not on the phone, the app does not load one.</p>
+  <p>The app does not store contacts, location, the name of the app you were typing in, keystrokes, or the text that was already in the field.</p>
+
+  <h2>Clipboard</h2>
+  <p>Copy puts the dictated text on the clipboard only after you tap Copy. The app does not read the clipboard and does not put your previous clip back.</p>
+  <p>The app clears that clip when you leave VoxLocal and come back, when the voice keyboard is shown again after it was hidden, or when the next recording starts. It does not clear the clip on the way out, because that is when you paste.</p>
+  <p>If the app process is killed before one of those moments, the clip remains with Android. This app cannot clear a clipboard it no longer controls, and it does not start a service to try.</p>
+
+  <h2>Network</h2>
+  <p>The network is used to download model files. The request is HTTPS. The app sends a stable user agent, VoxLocal, the app version, and Android arm64-v8a. It does not send an advertising id, a device serial, the recording, or the transcript.</p>
+  <p>A redirect that leaves HTTPS is refused. After the files are on the phone, dictation and text cleanup run with the network off. There is no cloud model. Text cleanup is deterministic when the language model is not on the phone, when speech has already used the short-utterance budget, or when cleanup does not finish in time.</p>
+
+  <h2>Permissions</h2>
+  <p>The microphone is the only permission that shows a system prompt from VoxLocal, and only from the main screen.</p>
+  <table>
+    <thead><tr><th>Permission</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Microphone</td><td>Dictation</td></tr>
+      <tr><td>Internet</td><td>Model-file download</td></tr>
+      <tr><td>Foreground service</td><td>Required to show the recording and download notices</td></tr>
+      <tr><td>Microphone foreground service</td><td>The recording notice while the microphone is on</td></tr>
+      <tr><td>Data-sync foreground service</td><td>The download notice while a model file is transferring</td></tr>
+      <tr><td>Notifications</td><td>So Android 13 and newer can show those notices</td></tr>
+    </tbody>
+  </table>
+  <p>The app does not request storage management, accessibility, an overlay, contacts, location, phone state, or a battery-optimization exemption. It does not add a permission so another app can start the microphone screen.</p>
+  <p>The download library also requests wake lock, network state, boot completed, and foreground service so an unfinished model download can resume. Those do not start the microphone.</p>
+  <p>While you dictate, a notification says the microphone is on. While a download you are watching is in progress, a notification shows that transfer. Neither notification contains the transcript.</p>
+
+  <h2>Recording</h2>
+  <p>Cancel discards the recording and inserts nothing. Stop keeps the text even when it cannot be placed into the field. A phone call or another real loss of audio focus stops the recording. A notification that only ducks other audio does not. A hidden field, such as a password, does not start dictation.</p>
+
+  <h2>Logs and licenses</h2>
+  <p>The app has no analytics and no crash-reporting account. Log lines stay on the phone. A release build writes a warning code, a model id, an engine version, or a state name. It does not write the transcript, the recording, a file path, or a download address.</p>
+  <p>The application is MIT. Model weights keep their own licenses and are not part of that grant.</p>
+</body>
+</html>

@@ -8,6 +8,8 @@ data class Settings(
     val durationCapSeconds: Int,
     /** Cache of the Room active speech row. Absent is not a model. Room is the authority. */
     val activeModelId: String? = null,
+    /** Cache of the Room active language-model row. Absent is not a model. Room is the authority. */
+    val activePolishModelId: String? = null,
 ) {
     init {
         require(durationCapSeconds in DurationCapPolicy.MIN_SECONDS..DurationCapPolicy.ABSOLUTE_MAX_SECONDS) {

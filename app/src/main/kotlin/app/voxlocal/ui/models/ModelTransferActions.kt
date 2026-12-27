@@ -21,6 +21,7 @@ fun ModelTransferActions(
     onCancel: () -> Unit,
     onActivate: () -> Unit,
     onDelete: () -> Unit,
+    activeMessage: Int = R.string.model_download_in_use,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         when (phase) {
@@ -96,7 +97,7 @@ fun ModelTransferActions(
             }
             ModelTransferPhase.Active -> {
                 Text(
-                    text = stringResource(R.string.model_download_in_use),
+                    text = stringResource(activeMessage),
                     style = MaterialTheme.typography.bodyLarge,
                 )
             }

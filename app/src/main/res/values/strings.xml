@@ -69,6 +69,7 @@
     <string name="model_download_checking">Checking the file.</string>
     <string name="model_download_ready">The file is on this phone.</string>
     <string name="model_download_in_use">In use for dictation.</string>
+    <string name="model_polish_in_use">In use for cleanup.</string>
 
     <string name="model_detail_empty">No model is selected.</string>
     <string name="model_detail_size">Size</string>
@@ -97,16 +98,16 @@
     <string name="settings_engine_loaded">Speech engine transcribe.cpp %1$s</string>
     <string name="settings_engine_unloaded">Speech engine is not loaded.</string>
     <string name="settings_licenses">Licenses</string>
-    <string name="settings_licenses_body">AndroidX Compose, Navigation, Lifecycle, DataStore, Room, WorkManager, and Activity, OkHttp, and kotlinx.coroutines, are used under the Apache License 2.0. transcribe.cpp and ggml are used under the MIT License. The VoxLocal application license is MIT. The speech model weights are Apache-2.0. They are downloaded onto this phone and are not part of the app license.</string>
+    <string name="settings_licenses_body">AndroidX Compose, Navigation, Lifecycle, DataStore, Room, WorkManager, and Activity, OkHttp, and kotlinx.coroutines, are used under the Apache License 2.0. transcribe.cpp, llama.cpp, and ggml are used under the MIT License. The VoxLocal application license is MIT. Model weights keep their own licenses and are not part of the app license.</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation runs on the device and is not sent to a server. The network is used only to download the speech model. The file stays on this phone. There is no account.</string>
+    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation and text cleanup run on the device and are not sent to a server. The network is used only to download model files. The files stay on this phone. There is no account.</string>
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_title">Dictation</string>
     <string name="recording_notification_text">The microphone is on.</string>
     <string name="permission_microphone_title">Microphone</string>
     <string name="permission_microphone_body">VoxLocal uses the microphone to dictate on this phone. Audio stays on the device.</string>
     <string name="download_channel_name">Downloads</string>
-    <string name="download_notification_title">Speech model</string>
+    <string name="download_notification_title">Model</string>
     <string name="download_notification_progress">%1$d of %2$d bytes</string>
     <string name="download_notification_working">Downloading</string>
     <string name="settings_voice_input">Choose VoxLocal in the system voice-input settings. This app cannot select it for you.</string>

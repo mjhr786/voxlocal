@@ -1,4 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
+# Speech and polish are separate shared libraries. Each keeps its own ggml.
 project(voxlocal_speech)
 
 # transcribe.cpp 0.6.0, commit fcdf11ce393741db1bf7a84c9d3b6d74c6684866.
@@ -85,6 +86,7 @@ add_library(voxlocal_speech SHARED voxlocal_speech.cpp)
 add_dependencies(voxlocal_speech transcribe_ep)
 target_include_directories(voxlocal_speech PRIVATE "${TRANSCRIBE_PREFIX}/include")
 target_compile_features(voxlocal_speech PRIVATE cxx_std_17)
+target_compile_options(voxlocal_speech PRIVATE -fvisibility=hidden)
 
 find_library(LOG_LIB log REQUIRED)
 target_link_libraries(voxlocal_speech PRIVATE
@@ -99,7 +101,110 @@ target_link_libraries(voxlocal_speech PRIVATE
     m
     atomic
 )
-target_link_options(voxlocal_speech PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--no-undefined")
+target_link_options(voxlocal_speech PRIVATE
+    "-Wl,-z,max-page-size=16384"
+    "-Wl,--no-undefined"
+    "-Wl,--exclude-libs,ALL"
+)
 set_target_properties(voxlocal_speech PROPERTIES
     LINK_DEPENDS "${TRANSCRIBE_ARCHIVE};${GGML_ARCHIVE};${GGML_CPU_ARCHIVE};${GGML_BASE_ARCHIVE}"
+)
+
+# llama.cpp v1.2.0, commit 7b923e60af99239b876f33c192b736623ab573cf.
+# CPU only. armv8-a keeps the binary free of i8mm and SVE. No model file is fetched.
+set(LLAMA_COMMIT "7b923e60af99239b876f33c192b736623ab573cf")
+set(LLAMA_SHA256 "f9de435f3b356d0be32198a3db551c100dcf2f6a4c85afb9c0f69a986a422fc0")
+
+set(LLAMA_DOWNLOAD_TIMESTAMP "")
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+    set(LLAMA_DOWNLOAD_TIMESTAMP DOWNLOAD_EXTRACT_TIMESTAMP TRUE)
+endif()
+
+set(LLAMA_SOURCE "${CMAKE_BINARY_DIR}/llama-src")
+set(LLAMA_BUILD "${CMAKE_BINARY_DIR}/llama-build")
+set(LLAMA_PREFIX "${CMAKE_BINARY_DIR}/llama-prefix")
+set(LLAMA_ARCHIVE "${LLAMA_PREFIX}/lib/libllama.a")
+set(LLAMA_GGML_ARCHIVE "${LLAMA_PREFIX}/lib/libggml.a")
+set(LLAMA_GGML_CPU_ARCHIVE "${LLAMA_PREFIX}/lib/libggml-cpu.a")
+set(LLAMA_GGML_BASE_ARCHIVE "${LLAMA_PREFIX}/lib/libggml-base.a")
+
+ExternalProject_Add(llama_ep
+    URL "https://github.com/ggml-org/llama.cpp/archive/${LLAMA_COMMIT}.tar.gz"
+    URL_HASH "SHA256=${LLAMA_SHA256}"
+    ${LLAMA_DOWNLOAD_TIMESTAMP}
+    SOURCE_DIR "${LLAMA_SOURCE}"
+    BINARY_DIR "${LLAMA_BUILD}"
+    UPDATE_COMMAND ""
+    CMAKE_ARGS
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DANDROID_ABI=${ANDROID_ABI}
+        -DANDROID_PLATFORM=${ANDROID_PLATFORM}
+        -DANDROID_STL=c++_static
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+        -DBUILD_SHARED_LIBS=OFF
+        -DLLAMA_BUILD_IS_DEV=OFF
+        -DLLAMA_BUILD_COMMON=OFF
+        -DLLAMA_BUILD_TESTS=OFF
+        -DLLAMA_BUILD_TOOLS=OFF
+        -DLLAMA_BUILD_EXAMPLES=OFF
+        -DLLAMA_BUILD_SERVER=OFF
+        -DLLAMA_BUILD_APP=OFF
+        -DLLAMA_BUILD_UI=OFF
+        -DLLAMA_BUILD_MTMD=OFF
+        -DLLAMA_OPENSSL=OFF
+        -DGGML_NATIVE=OFF
+        -DGGML_OPENMP=OFF
+        -DGGML_BACKEND_DL=OFF
+        -DGGML_CPU_ARM_ARCH=armv8-a
+        -DGGML_CPU_KLEIDIAI=OFF
+        -DGGML_BLAS=OFF
+        -DGGML_LLAMAFILE=OFF
+        -DGGML_ACCELERATE=OFF
+        -DGGML_METAL=OFF
+        -DGGML_VULKAN=OFF
+        -DGGML_CUDA=OFF
+        -DGGML_HIP=OFF
+        -DGGML_OPENCL=OFF
+        -DGGML_RPC=OFF
+        -DGGML_SYCL=OFF
+        -DGGML_WEBGPU=OFF
+        -DGGML_CCACHE=OFF
+    BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target llama
+    INSTALL_COMMAND ${CMAKE_COMMAND}
+        -DBUILD_DIR=${LLAMA_BUILD}
+        -DSOURCE_DIR=${LLAMA_SOURCE}
+        -DPREFIX=${LLAMA_PREFIX}
+        -P ${CMAKE_CURRENT_SOURCE_DIR}/install_llama.cmake
+    BUILD_BYPRODUCTS
+        "${LLAMA_ARCHIVE}"
+        "${LLAMA_GGML_ARCHIVE}"
+        "${LLAMA_GGML_CPU_ARCHIVE}"
+        "${LLAMA_GGML_BASE_ARCHIVE}"
+)
+
+add_library(voxlocal_polish SHARED voxlocal_polish.cpp)
+add_dependencies(voxlocal_polish llama_ep)
+target_include_directories(voxlocal_polish PRIVATE "${LLAMA_PREFIX}/include")
+target_compile_features(voxlocal_polish PRIVATE cxx_std_17)
+target_compile_options(voxlocal_polish PRIVATE -fvisibility=hidden)
+target_link_libraries(voxlocal_polish PRIVATE
+    -Wl,--whole-archive "${LLAMA_ARCHIVE}" -Wl,--no-whole-archive
+    -Wl,--start-group
+    "${LLAMA_GGML_ARCHIVE}"
+    "${LLAMA_GGML_CPU_ARCHIVE}"
+    "${LLAMA_GGML_BASE_ARCHIVE}"
+    -Wl,--end-group
+    ${LOG_LIB}
+    dl
+    m
+    atomic
+)
+target_link_options(voxlocal_polish PRIVATE
+    "-Wl,-z,max-page-size=16384"
+    "-Wl,--no-undefined"
+    "-Wl,--exclude-libs,ALL"
+)
+set_target_properties(voxlocal_polish PROPERTIES
+    LINK_DEPENDS "${LLAMA_ARCHIVE};${LLAMA_GGML_ARCHIVE};${LLAMA_GGML_CPU_ARCHIVE};${LLAMA_GGML_BASE_ARCHIVE}"
 )

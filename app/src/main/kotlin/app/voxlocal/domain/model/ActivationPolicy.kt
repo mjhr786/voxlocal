@@ -21,9 +21,7 @@ object ActivationPolicy {
     fun decide(facts: ActivationFacts): PolicyDecision {
         val entry = facts.entry
         if (entry.isFixture) return PolicyDecision.Deny(DownloadError.FixtureBlocked)
-        if (entry.engineId != ShippingEngine.ID || entry.format != ShippingEngine.FORMAT || entry.abi != ShippingEngine.ABI) {
-            return PolicyDecision.Deny(DownloadError.Incompatible)
-        }
+        if (!engineMatches(entry)) return PolicyDecision.Deny(DownloadError.Incompatible)
         if (!facts.inferenceIdle) return PolicyDecision.Deny(DownloadError.Busy)
         val recheck = facts.state == DownloadState.Active && facts.alreadySoleActive
         if (facts.state != DownloadState.Downloaded && !recheck) {
@@ -39,5 +37,13 @@ object ActivationPolicy {
             return PolicyDecision.Deny(DownloadError.SizeMismatch)
         }
         return PolicyDecision.Allow
+    }
+
+    private fun engineMatches(entry: CatalogEntry): Boolean {
+        if (entry.format != ShippingEngine.FORMAT || entry.abi != ShippingEngine.ABI) return false
+        return when (entry.role) {
+            ModelRole.Speech -> entry.engineId == ShippingEngine.ID
+            ModelRole.Polish -> entry.engineId == PolishEngine.ID
+        }
     }
 }

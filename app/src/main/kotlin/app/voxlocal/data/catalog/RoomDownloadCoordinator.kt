@@ -88,7 +88,7 @@ class RoomDownloadCoordinator(
             return refuse(entry, current, decision.error, now)
         }
         if (current.state == DownloadState.Active && sameRoleActive.isEmpty()) {
-            if (entry.role == ModelRole.Speech) writeCache(modelId.value)
+            cacheActive(entry, modelId.value)
             publish(all)
             return CommandResult.Applied
         }
@@ -113,7 +113,7 @@ class RoomDownloadCoordinator(
             }
         }
         jobs.saveAll(saved.filter { it.modelId == modelId || it.modelId in sameRoleActive.map { row -> row.modelId } })
-        if (entry.role == ModelRole.Speech) writeCache(modelId.value)
+        cacheActive(entry, modelId.value)
         publish(saved)
         log(modelId, DownloadState.Active)
         return CommandResult.Applied
@@ -130,7 +130,7 @@ class RoomDownloadCoordinator(
             is Transition.Applied -> current.advance(transition, now)
         }
         jobs.saveAll(listOf(updated))
-        if (entry.role == ModelRole.Speech) writeCache(null)
+        cacheActive(entry, null)
         publish(all.map { if (it.modelId == modelId) updated else it })
         log(modelId, updated.state)
         return CommandResult.Applied
@@ -185,7 +185,7 @@ class RoomDownloadCoordinator(
             }
         }
         jobs.saveAll(listOf(updated))
-        if (entry.role == ModelRole.Speech && current.state == DownloadState.Active) writeCache(null)
+        if (current.state == DownloadState.Active) cacheActive(entry, null)
         publish(jobs.all())
         log(modelId, updated.state)
         return CommandResult.Applied
@@ -209,7 +209,7 @@ class RoomDownloadCoordinator(
             }
         }
         jobs.saveAll(listOf(updated))
-        if (entry.role == ModelRole.Speech && current.state == DownloadState.Active) writeCache(null)
+        if (current.state == DownloadState.Active) cacheActive(entry, null)
         publish(all.map { if (it.modelId == modelId) updated else it })
         log(modelId, updated.state)
         return CommandResult.Applied
@@ -224,8 +224,10 @@ class RoomDownloadCoordinator(
         val originalById = original.associateBy { it.modelId }
         jobs.saveAll(repaired.filter { it != originalById[it.modelId] })
         scheduleProcessDeath(repaired)
-        val speechKeeper = speechKeeper(repaired)
-        writeCache(speechKeeper?.value)
+        val speechKeeper = roleKeeper(repaired, ModelRole.Speech)
+        val polishKeeper = roleKeeper(repaired, ModelRole.Polish)
+        writeSpeechCache(speechKeeper?.value)
+        writePolishCache(polishKeeper?.value)
         names.value = speechKeeper?.let { catalog.find(it)?.displayName }
     }
 
@@ -306,9 +308,9 @@ class RoomDownloadCoordinator(
         )
     }
 
-    private fun speechKeeper(rows: List<DownloadJob>): ModelId? =
+    private fun roleKeeper(rows: List<DownloadJob>, role: ModelRole): ModelId? =
         rows.firstOrNull { job ->
-            job.state == DownloadState.Active && catalog.find(job.modelId)?.role == ModelRole.Speech
+            job.state == DownloadState.Active && catalog.find(job.modelId)?.role == role
         }?.modelId
 
     private suspend fun refuse(
@@ -332,18 +334,29 @@ class RoomDownloadCoordinator(
             updatedAtEpochMs = now,
         )
         jobs.saveAll(listOf(failed))
-        if (entry.role == ModelRole.Speech && current.state == DownloadState.Active) writeCache(null)
+        if (current.state == DownloadState.Active) cacheActive(entry, null)
         publish(jobs.all())
         return reject(entry.id, error)
     }
 
     private suspend fun publish(rows: List<DownloadJob>) {
-        names.value = speechKeeper(rows)?.let { catalog.find(it)?.displayName }
+        names.value = roleKeeper(rows, ModelRole.Speech)?.let { catalog.find(it)?.displayName }
     }
 
-    private suspend fun writeCache(modelId: String?) {
+    private suspend fun cacheActive(entry: CatalogEntry, modelId: String?) {
+        when (entry.role) {
+            ModelRole.Speech -> writeSpeechCache(modelId)
+            ModelRole.Polish -> writePolishCache(modelId)
+        }
+    }
+
+    private suspend fun writeSpeechCache(modelId: String?) = writeCache(modelId, speech = true)
+
+    private suspend fun writePolishCache(modelId: String?) = writeCache(modelId, speech = false)
+
+    private suspend fun writeCache(modelId: String?, speech: Boolean) {
         try {
-            settings.setActiveSpeechModelId(modelId)
+            if (speech) settings.setActiveSpeechModelId(modelId) else settings.setActivePolishModelId(modelId)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {

@@ -58,7 +58,7 @@ object SessionReducer {
                         language = event.language,
                         asrDurationMs = event.asrDurationMs,
                     ),
-                    PolishTranscript(event.text),
+                    PolishTranscript(event.text, event.asrDurationMs),
                 )
             }
         }
@@ -66,11 +66,17 @@ object SessionReducer {
             failed(FailReason.Engine, DiscardAudio)
         }
         is PolishReady -> only<Polishing>(state) {
-            persist(it, event.deliveredText.ifBlank { it.transcript }, event.mode, event.durationMs)
+            persist(
+                it,
+                event.deliveredText.ifBlank { it.transcript },
+                event.mode,
+                event.durationMs,
+                event.polishModelId,
+            )
         }
         is PolishFallback -> only<Polishing>(state) {
             val delivered = event.deliveredText.ifBlank { it.transcript }
-            persist(it, delivered, PolishMode.Deterministic, event.durationMs)
+            persist(it, delivered, PolishMode.Deterministic, event.durationMs, null)
         }
         is RowWritten -> only<Persisting>(state) {
             val outcome = initialOutcome(it.origin)
@@ -192,6 +198,7 @@ object SessionReducer {
         deliveredText: String,
         mode: PolishMode,
         polishDurationMs: Long,
+        polishModelId: String?,
     ): SessionStep {
         val draft = HistoryDraft(
             transcript = state.transcript,
@@ -204,6 +211,7 @@ object SessionReducer {
             language = state.language,
             origin = state.origin,
             outcome = initialOutcome(state.origin),
+            polishModelId = if (mode == PolishMode.OnDeviceLlm) polishModelId else null,
         )
         return step(
             Persisting(

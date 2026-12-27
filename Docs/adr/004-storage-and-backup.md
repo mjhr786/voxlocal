@@ -15,7 +15,7 @@ DataStore is a small preferences file. Room is SQLite plus a compile-time DAO. H
 ## Decision
 
 - Settings live in DataStore: onboarding complete, trailing space, duration cap (default 60 seconds, clamped to 1..60 until a device test raises the cap), and the active speech model id as a cache.
-- Room database `lvt.db`, schema version 1, `exportSchema` true, no destructive migration. Room owns which model is active for each role. DataStore is repaired from Room. `active_polish_model_id` is absent until Prompt 12.
+- Room database `lvt.db`, schema version 1, `exportSchema` true, no destructive migration. Room owns which model is active for each role. DataStore is repaired from Room. `active_polish_model_id` was absent until Prompt 12. Prompt 12 added that cache. Room is still the authority.
 - History schema version 1 is created before any row is written. Columns: `transcript` (speech text before polish), `deliveredText`, `polishMode` (`Deterministic` or `OnDeviceLlm`), `modelId`, `polishModelId` (nullable), `durationMs`, `asrDurationMs`, `polishDurationMs`, `language` (nullable), `insertionOutcome`, `origin`. No destination package, no audio, no URL, and no path.
 - Model files live in `noBackupFilesDir`. A verified download moves into place with a same-volume rename. A bad checksum never becomes active.
 - Temporary PCM lives in `cacheDir/audio` and is deleted on success, failure, cancel, and process start. History does not store audio.

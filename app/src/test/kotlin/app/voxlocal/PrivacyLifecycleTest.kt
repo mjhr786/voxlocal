@@ -116,18 +116,20 @@ class PrivacyLifecycleTest {
     }
 
     @Test
-    fun minifyStaysOffUntilTheReleasePullRequest() {
+    fun releaseMinifyIsOnAndDebugStaysOff() {
         val gradle = listOf(File("app/build.gradle.kts"), File("build.gradle.kts"))
             .first { it.isFile }
             .readText()
+        assertTrue(gradle.contains("isMinifyEnabled = true"))
         assertTrue(gradle.contains("isMinifyEnabled = false"))
-        assertFalse(gradle.contains("isMinifyEnabled = true"))
-        assertEquals(1, Regex("isMinifyEnabled").findAll(gradle).count())
+        assertTrue(gradle.contains("isShrinkResources = true"))
+        assertEquals(2, Regex("isMinifyEnabled").findAll(gradle).count())
 
         val rules = listOf(File("app/proguard-rules.pro"), File("proguard-rules.pro"))
             .first { it.isFile }
             .readText()
         assertTrue(rules.contains("app.voxlocal.engine.NativeBridge"))
+        assertTrue(rules.contains("app.voxlocal.engine.PolishNativeBridge"))
         assertTrue(rules.contains("native <methods>;"))
     }
 

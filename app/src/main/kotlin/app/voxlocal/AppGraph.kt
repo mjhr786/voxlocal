@@ -31,9 +31,11 @@ import app.voxlocal.domain.model.ModelCatalog
 import app.voxlocal.domain.model.SystemEpochClock
 import app.voxlocal.domain.session.DictationCoordinator
 import app.voxlocal.domain.settings.SettingsRepository
+import app.voxlocal.domain.text.DeterministicPolish
+import app.voxlocal.domain.text.OnDeviceLlmPolish
+import app.voxlocal.engine.LlamaCppModel
 import app.voxlocal.engine.TranscribeCppEngine
 import app.voxlocal.engine.UnavailableSpeechEngine
-import app.voxlocal.engine.UnavailableTextPolish
 import app.voxlocal.speech.InProcessDictation
 import app.voxlocal.speech.NoVoiceIme
 import app.voxlocal.speech.RecorderHost
@@ -92,6 +94,7 @@ class AppGraph(
             val files = ManagedModelFiles(root)
             val store = NoBackupModelFileStore(root)
             val engine = TranscribeCppEngine()
+            val language = LlamaCppModel()
             val history = RoomHistoryRepository(database, SystemEpochClock)
             val pcm = AudioCache(context.cacheDir)
             val clipboard = AndroidTranscriptClipboard(context)
@@ -99,7 +102,12 @@ class AppGraph(
             val dictation = InProcessDictation(
                 engine = engine,
                 gate = engine,
-                polish = UnavailableTextPolish(settings, SystemElapsedClock),
+                polish = OnDeviceLlmPolish(
+                    deterministic = DeterministicPolish(settings, SystemElapsedClock),
+                    model = language,
+                    settings = settings,
+                    clock = SystemElapsedClock,
+                ),
                 history = history,
                 settings = settings,
                 pcm = pcm,
@@ -115,6 +123,12 @@ class AppGraph(
                 absoluteFinal = store::absoluteFinal,
                 engine = engine,
             )
+            val polishResidency = PolishResidency(
+                jobs = jobs,
+                catalog = ShippingCatalog,
+                absoluteFinal = store::absoluteFinal,
+                runtime = language,
+            )
             val coordinator = ResidentDownloadCoordinator(
                 inner = RoomDownloadCoordinator(
                     catalog = ShippingCatalog,
@@ -127,6 +141,7 @@ class AppGraph(
                     sweepAudio = { sweepTemporaryAudio(context.cacheDir) },
                 ),
                 residency = residency,
+                polish = polishResidency,
             )
             val runtime = DownloadRuntime(
                 coordinator = coordinator,

@@ -17,6 +17,7 @@ internal object SettingsKeys {
     val trailingSpace = booleanPreferencesKey("trailing_space")
     val durationCapSeconds = intPreferencesKey("duration_cap_seconds")
     val activeModelId = stringPreferencesKey("active_model_id")
+    val activePolishModelId = stringPreferencesKey("active_polish_model_id")
 }
 
 class DataStoreSettingsRepository(
@@ -30,6 +31,7 @@ class DataStoreSettingsRepository(
                 prefs[SettingsKeys.durationCapSeconds] ?: DurationCapPolicy.DEFAULT_SECONDS,
             ),
             activeModelId = prefs[SettingsKeys.activeModelId]?.takeIf { it.isNotEmpty() },
+            activePolishModelId = prefs[SettingsKeys.activePolishModelId]?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -50,6 +52,13 @@ class DataStoreSettingsRepository(
         store.edit { prefs ->
             if (modelId.isNullOrEmpty()) prefs.remove(SettingsKeys.activeModelId)
             else prefs[SettingsKeys.activeModelId] = modelId
+        }
+    }
+
+    override suspend fun setActivePolishModelId(modelId: String?) {
+        store.edit { prefs ->
+            if (modelId.isNullOrEmpty()) prefs.remove(SettingsKeys.activePolishModelId)
+            else prefs[SettingsKeys.activePolishModelId] = modelId
         }
     }
 }

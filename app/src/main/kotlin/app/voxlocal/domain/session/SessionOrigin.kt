@@ -17,7 +17,10 @@ enum class InsertionOutcome {
 /** A floor so a tap that immediately loses focus does not call the model. Not a speech threshold. */
 const val MIN_TRANSCRIBE_DURATION_MS = 250L
 
-/** Hang cap for a later language-model polish. Not a measured latency. */
+/** Stop-to-text budget. If speech has already used it, the language model is skipped. */
+const val STOP_TO_TEXT_BUDGET_MS = 1_500L
+
+/** Hang cap for language-model polish. Not a measured latency and not permission to spend it. */
 const val POLISH_DEADLINE_MS = 2_000L
 
 /** Wait for the input method to return after the panel finishes. Not a measured keyboard latency. */

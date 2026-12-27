@@ -69,6 +69,23 @@ class ActivationPolicyTest {
         assertEquals(PolicyDecision.Allow, ActivationPolicy.decide(facts(entry())))
     }
 
+    @Test
+    fun aPolishFileWithThePolishEngineCanBecomeActive() {
+        assertEquals(PolicyDecision.Allow, ActivationPolicy.decide(facts(polishEntry())))
+    }
+
+    @Test
+    fun theSpeechEngineOnAPolishRowIsIncompatible() {
+        assertEquals(
+            PolicyDecision.Deny(DownloadError.Incompatible),
+            ActivationPolicy.decide(facts(polishEntry(engineId = ShippingEngine.ID))),
+        )
+        assertEquals(
+            PolicyDecision.Deny(DownloadError.Incompatible),
+            ActivationPolicy.decide(facts(entry(engineId = PolishEngine.ID))),
+        )
+    }
+
     private fun entry(
         fixture: Boolean = false,
         abi: String = ShippingEngine.ABI,
@@ -90,6 +107,13 @@ class ActivationPolicyTest {
         minimumRamBytes = 0,
         abi = abi,
         isFixture = fixture,
+    )
+
+    private fun polishEntry(
+        engineId: String = PolishEngine.ID,
+    ) = entry(engineId = engineId).copy(
+        id = ModelId("sample-polish"),
+        role = ModelRole.Polish,
     )
 
     private fun facts(

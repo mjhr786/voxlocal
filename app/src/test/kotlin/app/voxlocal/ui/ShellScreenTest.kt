@@ -190,10 +190,11 @@ class ShellScreenTest {
             }
         }
         compose.onNodeWithText("Whisper Small").assertIsDisplayed()
-        compose.onNodeWithText("Download").assertIsDisplayed()
+        compose.onNodeWithText("Qwen 0.5B").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("Download").assertCountEquals(2)
         compose.onNodeWithText("Fixture ASR (not a real model)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Fixture — not a real model").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("The language model is not available yet.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("The language model is not available yet.").assertDoesNotExist()
         compose.onNodeWithText("Downloads are not available yet.").assertDoesNotExist()
         compose.onNodeWithText("Transcription is not available yet.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Transcribe").assertDoesNotExist()

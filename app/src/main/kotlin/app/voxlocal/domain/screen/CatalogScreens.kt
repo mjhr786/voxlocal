@@ -1,5 +1,6 @@
 package app.voxlocal.domain.screen
 
+import app.voxlocal.domain.model.CatalogEntry
 import app.voxlocal.domain.model.DownloadJob
 import app.voxlocal.domain.model.DownloadState
 import app.voxlocal.domain.model.ModelCatalog
@@ -10,17 +11,12 @@ fun ModelCatalog.modelsScreenState(jobs: List<DownloadJob> = emptyList()): Model
     val byId = jobs.associateBy { it.modelId }
     return ModelsScreenState(
         speech = entries.filter { it.role == ModelRole.Speech }.map { entry ->
-            val job = byId[entry.id]
-            SpeechCatalogRow(
-                id = entry.id.value,
-                displayName = entry.displayName,
-                fixture = entry.isFixture,
-                phase = if (entry.isFixture) ModelTransferPhase.Unavailable else phaseOf(job),
-                bytesDownloaded = job?.bytesDownloaded ?: 0L,
-                sizeBytes = entry.sizeBytes,
-            )
+            rowOf(entry, byId[entry.id])
         },
-        polishAvailable = entries.any { it.role == ModelRole.Polish },
+        polish = entries.filter { it.role == ModelRole.Polish && !it.isFixture }.map { entry ->
+            rowOf(entry, byId[entry.id])
+        },
+        polishAvailable = entries.any { it.role == ModelRole.Polish && !it.isFixture },
         downloadsAvailable = entries.any { it.role == ModelRole.Speech && !it.isFixture },
         transcriptionAvailable = false,
     )
@@ -47,6 +43,15 @@ fun ModelCatalog.modelDetailState(jobs: List<DownloadJob> = emptyList()): ModelD
         bytesDownloaded = job?.bytesDownloaded ?: 0L,
     )
 }
+
+private fun rowOf(entry: CatalogEntry, job: DownloadJob?) = SpeechCatalogRow(
+    id = entry.id.value,
+    displayName = entry.displayName,
+    fixture = entry.isFixture,
+    phase = if (entry.isFixture) ModelTransferPhase.Unavailable else phaseOf(job),
+    bytesDownloaded = job?.bytesDownloaded ?: 0L,
+    sizeBytes = entry.sizeBytes,
+)
 
 private fun phaseOf(job: DownloadJob?): ModelTransferPhase = when (job?.state) {
     null, DownloadState.NotDownloaded -> ModelTransferPhase.NotDownloaded

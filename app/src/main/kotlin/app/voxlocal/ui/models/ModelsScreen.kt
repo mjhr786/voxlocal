@@ -94,10 +94,27 @@ fun ModelsScreen(
             text = stringResource(R.string.models_polish),
             style = MaterialTheme.typography.titleLarge,
         )
-        if (!state.polishAvailable) {
+        if (state.polish.isEmpty()) {
             Text(
                 text = stringResource(R.string.models_polish_unavailable),
                 style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+        state.polish.forEach { row ->
+            Text(
+                text = row.displayName,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            ModelTransferActions(
+                phase = row.phase,
+                bytesDownloaded = row.bytesDownloaded,
+                sizeBytes = row.sizeBytes,
+                onDownload = { onDownload(row.id) },
+                onPause = { onPause(row.id) },
+                onCancel = { onCancel(row.id) },
+                onActivate = { onActivate(row.id) },
+                onDelete = { onDelete(row.id) },
+                activeMessage = R.string.model_polish_in_use,
             )
         }
         TextButton(onClick = onOpenDetail) {

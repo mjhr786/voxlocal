@@ -2,7 +2,7 @@
 
 VoxLocal dictates on this phone. The speech model and the text cleanup both run here. There is no account and no VoxLocal server.
 
-This page matches the app on 21 December 2026. It is the text a later release can host as a static page. The checklist under it points at the files that implement each rule.
+The hostable copy of this statement is [privacy.html](privacy.html). The checklist under it points at the files that implement each rule. Rows other than the network, settings cache, and minify rows were checked on 21 December 2026. Those three rows were updated with the code on 27 December 2026. No new phone check was run for them.
 
 ## What stays on the phone
 
@@ -12,7 +12,7 @@ The transcript and the cleaned text are rows in the app database `lvt.db` on thi
 
 The speech model file lives in app storage that Android already keeps out of backup. Deleting the model in the app deletes the finished file, a half-finished download, and a leftover copy from a replacement that did not finish. A download that fails its check deletes only the half-finished file. It does not replace a file that already passed the check.
 
-Settings can be restored by Android backup. Those settings are the duration limit, the trailing-space switch, whether onboarding is finished, and a cached name of the active speech model. The cached name is not the model. If the file is not on the phone, the app does not load one.
+Settings can be restored by Android backup. Those settings are the duration limit, the trailing-space switch, whether onboarding is finished, and cached names of the active speech model and the active cleanup model. A cached name is not the model file. If the file is not on the phone, the app does not load one. Room remains the authority for which file is active.
 
 The app does not store contacts, location, the name of the app you were typing in, keystrokes, or the text that was already in the field.
 
@@ -26,11 +26,11 @@ If the app process is killed before one of those moments, the clip remains with 
 
 ## Network
 
-The network is used to download the speech model. The request is HTTPS. The app sends a stable user agent, `VoxLocal/` plus the app version and `Android; arm64-v8a`. It does not send an advertising id, a device serial, the recording, or the transcript.
+The network is used to download model files. The request is HTTPS. The app sends a stable user agent, `VoxLocal/` plus the app version and `Android; arm64-v8a`. It does not send an advertising id, a device serial, the recording, or the transcript.
 
-The current speech file is downloaded from Hugging Face. The exact address, size, and checksum are pinned in the app catalog. A redirect that leaves HTTPS is refused. The app does not pin a certificate.
+The speech file and the cleanup file are downloaded from their pinned addresses. The exact address, size, and checksum are in the app catalog. A redirect that leaves HTTPS is refused. The app does not pin a certificate.
 
-After the file is on the phone, dictation and text cleanup run with the network off. Text cleanup is deterministic until a later measurement accepts an on-device language model. There is no cloud model.
+After the files are on the phone, dictation and text cleanup run with the network off. Text cleanup is deterministic when the language model is not resident, when speech has already used the 1500 ms budget, or when cleanup hits the hang cap. The cleanup file is fetched and not approved. There is no cloud model.
 
 ## Permissions
 
@@ -39,7 +39,7 @@ The app asks for these permissions. The microphone is the only one that shows a 
 | Permission | Why |
 | --- | --- |
 | Microphone (`RECORD_AUDIO`) | Dictation |
-| Internet (`INTERNET`) | Speech-model download |
+| Internet (`INTERNET`) | Model-file download |
 | Foreground service (`FOREGROUND_SERVICE`) | Required to show the recording and download notices |
 | Microphone foreground service (`FOREGROUND_SERVICE_MICROPHONE`) | The recording notice while the microphone is on |
 | Data-sync foreground service (`FOREGROUND_SERVICE_DATA_SYNC`) | The download notice while a model file is transferring |
@@ -63,7 +63,7 @@ The app has no analytics and no crash-reporting account. Log lines stay on the p
 
 ## Checklist
 
-Each row was checked against the file on 21 December 2026.
+Each row was checked against the file. The date for a row is in the introduction when it is not 21 December 2026.
 
 - [x] Cloud backup and device transfer exclude `lvt.db`, `lvt.db-wal`, `lvt.db-shm`, and `models`. Files: `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/src/main/AndroidManifest.xml`.
 - [x] Model files are under `noBackupFilesDir`. Capture audio is under `cacheDir`. Files: `app/src/main/kotlin/app/voxlocal/AppGraph.kt`, `app/src/main/kotlin/app/voxlocal/data/files/ManagedModelFiles.kt`, `app/src/main/kotlin/app/voxlocal/data/files/AudioCache.kt`.
@@ -75,4 +75,4 @@ Each row was checked against the file on 21 December 2026.
 - [x] Cancel and focus loss release the microphone. Destruction of the recording service stops capture. A duck does not. Files: `app/src/main/kotlin/app/voxlocal/speech/InProcessDictation.kt`, `app/src/main/kotlin/app/voxlocal/speech/AudioFocus.kt`, `app/src/main/kotlin/app/voxlocal/speech/RecorderService.kt`.
 - [x] The recording service is `microphone`. The download service and the merged WorkManager service are `dataSync`. File: `app/src/main/AndroidManifest.xml`. WorkManager 2.12.0 also contributes wake lock, network state, boot completed, and foreground service.
 - [x] The app manifest requests the six permissions in the table above and does not request a microphone hand-off permission. File: `app/src/main/AndroidManifest.xml`.
-- [x] Minify is off. The JNI keep rule is in `app/proguard-rules.pro` and is applied when Prompt 13 turns minify on. `Docs/Status.md` records that.
+- [x] Release minify and resource shrinking are on. Debug stays unminified. The JNI keep rules for `NativeBridge` and `PolishNativeBridge` are in `app/proguard-rules.pro`. `Docs/Status.md` records that the release build has not been installed.

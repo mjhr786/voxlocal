@@ -527,7 +527,7 @@ private class FlagGate(private val idle: Boolean) : InferenceGate {
 }
 
 private class ThrowingPolish : TextPolish {
-    override suspend fun polish(transcript: String): PolishResult {
+    override suspend fun polish(transcript: String, speechElapsedMs: Long): PolishResult {
         throw IllegalStateException("polish")
     }
 }
