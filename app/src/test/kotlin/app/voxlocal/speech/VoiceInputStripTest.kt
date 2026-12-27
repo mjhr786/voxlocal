@@ -2,6 +2,7 @@ package app.voxlocal.speech
 
 import android.app.Application
 import android.view.View
+import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,5 +25,12 @@ class VoiceInputStripTest {
         val floor = (VoiceImeStripMinHeight.value * context.resources.displayMetrics.density).toInt()
         assertTrue(strip.measuredHeight >= floor)
         assertTrue(strip.getChildAt(0).layoutParams.height == FrameLayout.LayoutParams.WRAP_CONTENT)
+    }
+
+    @Test
+    fun aHiddenTextFieldAsksForTheStripOnce() {
+        assertTrue(shouldShowVoiceStrip(EditorInfo.TYPE_CLASS_TEXT, inputViewAlreadyShown = false))
+        assertFalse(shouldShowVoiceStrip(EditorInfo.TYPE_CLASS_TEXT, inputViewAlreadyShown = true))
+        assertFalse(shouldShowVoiceStrip(EditorInfo.TYPE_NULL, inputViewAlreadyShown = false))
     }
 }

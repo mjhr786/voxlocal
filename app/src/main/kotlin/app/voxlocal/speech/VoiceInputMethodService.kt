@@ -2,7 +2,10 @@ package app.voxlocal.speech
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.inputmethodservice.InputMethodService
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
@@ -45,8 +48,13 @@ class VoiceInputMethodService : InputMethodService() {
     @Volatile
     private var opening = false
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var inputGeneration = 0
+    private var requestedGeneration = -1
+
     override fun onCreate() {
         super.onCreate()
+        window?.window?.setBackgroundDrawable(ColorDrawable(getColor(R.color.window_background)))
         val created = ImeComposeLifecycle()
         created.create()
         owners = created
@@ -59,7 +67,7 @@ class VoiceInputMethodService : InputMethodService() {
         }
         owner.resume()
         val compose = ComposeView(this)
-        compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+        compose.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
         compose.setViewTreeLifecycleOwner(owner)
         compose.setViewTreeViewModelStoreOwner(owner)
         compose.setViewTreeSavedStateRegistryOwner(owner)
@@ -83,8 +91,23 @@ class VoiceInputMethodService : InputMethodService() {
     /** The strip is the whole input method. A reported hardware keyboard must not hide it. */
     override fun onEvaluateInputViewShown(): Boolean = true
 
+    override fun onUnbindInput() {
+        inputGeneration += 1
+        super.onUnbindInput()
+    }
+
     override fun onStartInput(attribute: EditorInfo, restarting: Boolean) {
+        val generation = inputGeneration
+        val showStrip = shouldShowVoiceStrip(attribute.inputType, isInputViewShown) &&
+            requestedGeneration != generation
+        if (showStrip) requestedGeneration = generation
         super.onStartInput(attribute, restarting)
+        if (showStrip) {
+            // After this callback returns. An explicit show from inside startInput can be dropped.
+            mainHandler.post {
+                if (inputGeneration == generation && !isInputViewShown) requestShowSelf(0)
+            }
+        }
         val id = voiceSessionId ?: return
         val graph = (application as? VoxLocalApp)?.appGraph ?: return
         val secret = InputSensitivity.isSecret(attribute.inputType)
@@ -168,6 +191,15 @@ class VoiceInputMethodService : InputMethodService() {
             false
         }
     }
+}
+
+/**
+ * A text field with no strip yet needs an explicit show. [EditorInfo.TYPE_NULL] is not an editor.
+ * A strip that is already visible must not be asked to show again, or the request loops.
+ */
+internal fun shouldShowVoiceStrip(inputType: Int, inputViewAlreadyShown: Boolean): Boolean {
+    if (inputViewAlreadyShown) return false
+    return inputType != EditorInfo.TYPE_NULL
 }
 
 /**

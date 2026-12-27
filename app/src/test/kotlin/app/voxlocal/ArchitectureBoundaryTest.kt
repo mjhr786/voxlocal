@@ -257,6 +257,7 @@ class ArchitectureBoundaryTest {
         assertTrue(meta.contains("<input-method"))
         assertTrue(meta.contains("android:supportsSwitchingToNextInputMethod=\"true\""))
         assertTrue(meta.contains("android:imeSubtypeMode=\"voice\""))
+        assertTrue(meta.contains("android:overridesImplicitlyEnabledSubtype=\"true\""))
         assertTrue(meta.contains("android:settingsActivity=\"app.voxlocal.MainActivity\""))
     }
 

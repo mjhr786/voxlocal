@@ -2,8 +2,10 @@
 <input-method xmlns:android="http://schemas.android.com/apk/res/android"
     android:settingsActivity="app.voxlocal.MainActivity"
     android:supportsSwitchingToNextInputMethod="true">
+    <!-- An empty locale stays disabled unless this is set, and a disabled subtype never opens the strip. -->
     <subtype
         android:label="@string/ime_subtype_voice"
         android:imeSubtypeLocale=""
-        android:imeSubtypeMode="voice" />
+        android:imeSubtypeMode="voice"
+        android:overridesImplicitlyEnabledSubtype="true" />
 </input-method>
