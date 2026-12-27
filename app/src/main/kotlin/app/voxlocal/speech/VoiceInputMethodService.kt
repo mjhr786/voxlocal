@@ -7,6 +7,8 @@ import android.inputmethodservice.InputMethodService
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.view.Window
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import androidx.compose.material3.MaterialTheme
@@ -134,6 +136,28 @@ class VoiceInputMethodService : InputMethodService() {
 
     override fun onEvaluateFullscreenMode(): Boolean = false
 
+    /**
+     * A wrap-content keyboard window that measures 0 px is invisible.
+     * The strip keeps a fixed height in every mode, including fullscreen.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) {
+        win.setLayout(
+            WindowManager.LayoutParams.MATCH_PARENT,
+            voiceStripWindowHeightPx(resources.displayMetrics.density),
+        )
+    }
+
+    override fun onComputeInsets(outInsets: Insets) {
+        super.onComputeInsets(outInsets)
+        val decor = window?.window?.decorView?.height ?: return
+        val strip = voiceStripWindowHeightPx(resources.displayMetrics.density)
+        val top = voiceStripInsetTop(decor, strip)
+        outInsets.contentTopInsets = top
+        outInsets.visibleTopInsets = top
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_CONTENT
+    }
+
     override fun onDestroy() {
         scope.cancel()
         owners?.destroy()
@@ -191,6 +215,18 @@ class VoiceInputMethodService : InputMethodService() {
             false
         }
     }
+}
+
+/** Fixed keyboard height. Wrap-content measured at 0 px never opens a visible strip. */
+internal fun voiceStripWindowHeightPx(density: Float): Int {
+    return (VoiceImeStripMinHeight.value * density).toInt().coerceAtLeast(1)
+}
+
+/** Distance from the top of the keyboard window down to the strip. A 0 inset means the whole window is the strip. */
+internal fun voiceStripInsetTop(decorHeight: Int, stripHeight: Int): Int {
+    if (decorHeight <= 0) return 0
+    val strip = stripHeight.coerceIn(1, decorHeight)
+    return decorHeight - strip
 }
 
 /**

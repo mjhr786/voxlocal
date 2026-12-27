@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | Fetched. Not approved. A short text took 7 seconds to respond. That misses 1500 ms. Load time, peak memory, and real-time factor are unrecorded. |
+| Status | Fetched. Not approved. A short text took 7 seconds to respond on 21 December 2026 and again on 27 December 2026. That misses 1500 ms. The language model was not loaded for the later timing. Load time, peak memory, and real-time factor are unrecorded. |
 | Date | 21 December 2026 |
 | Baseline | [InitialAnalysis.md](../InitialAnalysis.md) |
 

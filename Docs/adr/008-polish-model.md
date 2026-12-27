@@ -28,7 +28,7 @@ Text cleanup already runs on the phone as deterministic text. Prompt 12 adds one
 
 ## Phone
 
-Not run. The iQOO Neo 6 has not loaded this file. Both models resident, polish duration, and peak memory are unrecorded. On 21 December 2026 a short text with Whisper Small took 7 seconds, so the language model is skipped until speech is inside 1500 ms. That skip is the specified budget. It is not a measurement of this file.
+Not run. The iQOO Neo 6 has not loaded this file. On 27 December 2026 the owner said the language model is not loaded. Both models resident, polish duration, and peak memory are unrecorded. On 21 December 2026 a short text with Whisper Small took 7 seconds, so the language model is skipped until speech is inside 1500 ms. That skip is the specified budget. It is not a measurement of this file.
 
 ## Consequences
 
