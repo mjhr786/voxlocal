@@ -12,6 +12,10 @@
     <string name="action_switch_input">Switch input method</string>
     <string name="ime_subtype_voice">Voice input</string>
     <string name="onboarding_gboard">Gboard is expected not to use another app\'s voice recognition. That has not been checked on this phone.</string>
+    <string name="onboarding_bubble">A button can sit on top of the app you are typing in. Your keyboard stays. Tap the button to record. Tap the check mark to stop and place the text in the field. Tap X to discard the recording.</string>
+    <string name="onboarding_bubble_access">Display over other apps draws that button. Accessibility reads the focused field so the text can be placed there. Password fields stay blocked. The field text is not saved and is not sent off the phone. This app cannot turn those on for you. Turn both on, then return to the text field. On iQOO and vivo, Accessibility is under Additional settings.</string>
+    <string name="action_overlay_settings">Display over other apps</string>
+    <string name="action_accessibility_settings">Accessibility settings</string>
     <string name="action_continue">Continue</string>
 
     <string name="nav_home">Home</string>
@@ -99,7 +103,15 @@
     <string name="settings_licenses">Licenses</string>
     <string name="settings_licenses_body">AndroidX Compose, Navigation, Lifecycle, DataStore, Room, WorkManager, and Activity, OkHttp, and kotlinx.coroutines, are used under the Apache License 2.0. transcribe.cpp, llama.cpp, and ggml are used under the MIT License. The VoxLocal application license is MIT. Model weights keep their own licenses and are not part of the app license.</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation and text cleanup run on the device and are not sent to a server. The network is used only to download model files. The files stay on this phone. There is no account.</string>
+    <string name="settings_privacy_body">Audio and transcripts stay on this phone. Dictation and text cleanup run on the device and are not sent to a server. The network is used only to download model files. The files stay on this phone. There is no account. The floating button reads the focused field to place dictated text. Password fields stay blocked. That field text is not saved and is not sent off the phone.</string>
+    <string name="settings_bubble">Floating button</string>
+    <string name="settings_bubble_body">The button sits over other apps while your keyboard stays. Tap it to record. The check mark stops and places the text. X discards the recording. Display over other apps draws the button. Accessibility reads the focused field to place the text. Password fields stay blocked. This app cannot turn those on for you. Turn both on, then return to the text field.</string>
+    <string name="bubble_start">Start dictation</string>
+    <string name="bubble_stop">Stop and place text</string>
+    <string name="bubble_cancel">Cancel dictation</string>
+    <string name="bubble_recording">Recording</string>
+    <string name="bubble_paste_ready">The text could not be placed in the field. It is ready to paste.</string>
+    <string name="accessibility_service_description">Places dictated text into the focused field. Password fields are skipped. VoxLocal does not send the field text or the recording off this phone.</string>
     <string name="recording_channel_name">Recording</string>
     <string name="recording_notification_title">Dictation</string>
     <string name="recording_notification_text">The microphone is on.</string>

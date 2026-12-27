@@ -7,8 +7,9 @@ import app.voxlocal.domain.history.TranscriptClipboard
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Writes only when the user taps copy. Clears after the user leaves and comes back,
- * or when the next recording starts. It does not read the clipboard.
+ * Writes when the user taps copy, and when the floating button cannot place the text.
+ * Clears after the user leaves and comes back, or when the next recording starts.
+ * It does not read the clipboard.
  */
 class AndroidTranscriptClipboard(
     private val context: Context,

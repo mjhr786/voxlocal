@@ -538,6 +538,9 @@ class InProcessDictation(
         } else {
             external.onTranscript(effect.origin, inserting.sessionId, effect.deliveredText)
         }
+        if (!ok && effect.origin == SessionOrigin.Bubble) {
+            clipboard.copy(effect.deliveredText)
+        }
         if (ok && effect.origin != SessionOrigin.InApp) {
             try {
                 history.updateOutcome(HistoryId(inserting.entryId), successOutcome(effect.origin))

@@ -20,10 +20,10 @@
   <p>The transcript and the cleaned text are rows in the app database on this phone. Cloud backup and phone-to-phone transfer skip that database. An app update does not delete it.</p>
   <p>Model files live in app storage that Android already keeps out of backup. Deleting a model in the app deletes the finished file and a half-finished download. A download that fails its check does not replace a file that already passed the check.</p>
   <p>Settings can be restored by Android backup. Those settings are the duration limit, the trailing-space switch, whether onboarding is finished, and cached names of the active speech model and the active cleanup model. A cached name is not the model file. If the file is not on the phone, the app does not load one.</p>
-  <p>The app does not store contacts, location, the name of the app you were typing in, keystrokes, or the text that was already in the field.</p>
+  <p>The app does not store contacts, location, the name of the app you were typing in, or keystrokes. The accessibility service reads the focused field only to place dictated text, and it does not save what was already there. Password fields are skipped.</p>
 
   <h2>Clipboard</h2>
-  <p>Copy puts the dictated text on the clipboard only after you tap Copy. The app does not read the clipboard and does not put your previous clip back.</p>
+  <p>Copy puts the dictated text on the clipboard after you tap Copy. If the floating button cannot place that text in the field, the same clip is put on the clipboard so you can paste it. The app does not read the clipboard and does not put your previous clip back.</p>
   <p>The app clears that clip when you leave VoxLocal and come back, when the voice keyboard is shown again after it was hidden, or when the next recording starts. It does not clear the clip on the way out, because that is when you paste.</p>
   <p>If the app process is killed before one of those moments, the clip remains with Android. This app cannot clear a clipboard it no longer controls, and it does not start a service to try.</p>
 
@@ -42,9 +42,11 @@
       <tr><td>Microphone foreground service</td><td>The recording notice while the microphone is on</td></tr>
       <tr><td>Data-sync foreground service</td><td>The download notice while a model file is transferring</td></tr>
       <tr><td>Notifications</td><td>So Android 13 and newer can show those notices</td></tr>
+      <tr><td>Display over other apps</td><td>The floating button. Granted from system settings, not from a prompt inside VoxLocal.</td></tr>
+      <tr><td>Accessibility</td><td>Places dictated text in the focused field. You turn it on in system settings. Password fields stay blocked.</td></tr>
     </tbody>
   </table>
-  <p>The app does not request storage management, accessibility, an overlay, contacts, location, phone state, or a battery-optimization exemption. It does not add a permission so another app can start the microphone screen.</p>
+  <p>The app does not request storage management, contacts, location, phone state, or a battery-optimization exemption. It does not add a permission so another app can start the microphone screen. VoxLocal cannot turn the accessibility service on by itself.</p>
   <p>The download library also requests wake lock, network state, boot completed, and foreground service so an unfinished model download can resume. Those do not start the microphone.</p>
   <p>While you dictate, a notification says the microphone is on. While a download you are watching is in progress, a notification shows that transfer. Neither notification contains the transcript.</p>
 

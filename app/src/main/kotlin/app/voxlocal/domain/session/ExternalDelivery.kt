@@ -2,7 +2,8 @@ package app.voxlocal.domain.session
 
 /**
  * Hands a finished transcript to a process outside Home.
- * The voice input method is not handled here. In-app dictation does not call this.
+ * The voice input method is not handled here. The floating button is.
+ * In-app dictation does not call this.
  */
 interface ExternalDelivery {
     fun onMicOpen(sessionId: String) = Unit

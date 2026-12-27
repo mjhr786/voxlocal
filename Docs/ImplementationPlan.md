@@ -28,11 +28,11 @@ This app is not Handy. Do not use that product’s name, logo, icon, or brand as
 
 VoxLocal is a private, on-device Android dictation app. The user speaks in the app they were already writing in. Finished text appears in that field. The speech model and a text-polish stage both run on the phone. After the speech model is installed, dictation works with the network off. The polish language model is added only after it is measured beside the speech model. There is no cloud AI, no account, no analytics SDK, and no application backend.
 
-Wispr Flow is the behavior bar: speak naturally, get cleaned text, and do not wait. Wispr reaches that bar with cloud GPUs, and on Android with a floating bubble. This plan does not copy either. Handy is the on-device speech reference. Handy’s own cleanup is an experimental HTTP call. VoxLocal’s cleanup is in-process.
+Wispr Flow is the behavior bar: speak naturally, get cleaned text, and do not wait. Wispr reaches that bar with cloud GPUs. This plan does not copy the cloud. On 27 December 2026 the owner added a floating button that keeps the current keyboard. Handy is the on-device speech reference. Handy’s own cleanup is an experimental HTTP call. VoxLocal’s cleanup is in-process.
 
 The implementation is one Kotlin app module. Jetpack Compose Material 3 draws the screens. Business rules live in a `domain` package that does not import Android types. A `speech` package owns the Android components that record and insert text. A `data` package owns settings, history, the model catalog, and downloads. A small JNI boundary loads one GGUF speech engine, `transcribe.cpp`, after a spike proves the Android build. `sherpa-onnx` is attempted only if that spike fails compile, load, or 16 KB alignment, and only in a later reviewed change. One engine ships.
 
-Text reaches other apps in a fixed order. A `RecognitionService` serves keyboards that call `SpeechRecognizer`. An exported recognize-speech activity serves `RecognizerIntent.ACTION_RECOGNIZE_SPEECH`. A minimal voice input method inserts with `InputConnection.commitText()` when the user has switched to it. The clipboard is a copy action, not the design. The in-app microphone is the first end-to-end proof and is not blocked by system insertion.
+Text reaches other apps in a fixed order. A `RecognitionService` serves keyboards that call `SpeechRecognizer`. An exported recognize-speech activity serves `RecognizerIntent.ACTION_RECOGNIZE_SPEECH`. A minimal voice input method inserts with `InputConnection.commitText()` when the user has switched to it. A floating button, added on 27 December 2026, places text in the focused field while the current keyboard stays. The clipboard is a copy action, not the design. The in-app microphone is the first end-to-end proof and is not blocked by system insertion.
 
 ---
 
@@ -46,7 +46,7 @@ The repository contains the architecture baseline and nothing else. There is no 
 
 Android does not let an ordinary app type into whatever field is focused. Handy on the desktop pastes into the focused field. The Android equivalent is the platform speech-provider path, plus a thin voice keyboard for keyboards that never call that path. Gboard is expected not to delegate to a third-party recognizer. That expectation is not a measured fact until the device checklist says so, and it must not be written as permanent in the user guide before that confirmation.
 
-A full typing keyboard, an Accessibility Service, an overlay bubble, a global hotkey, and a programmatic keyboard switch are out of scope. They either do not work for a normal app or they are a different product.
+A full typing keyboard, a global hotkey, and a programmatic keyboard switch stay out of scope. The floating button is the 27 December 2026 decision. Its Accessibility service places text and does not capture keys or perform gestures.
 
 The speech runtime has to match the model family. `transcribe.cpp` (MIT, [handy-computer/transcribe.cpp](https://github.com/handy-computer/transcribe.cpp)) runs GGUF files and vendors Silero, so voice-activity detection does not need a second ONNX Runtime. `whisper.cpp` runs Whisper only. The polish language model is a separate runtime, `llama.cpp`, spiked only in Prompt 12. It is not loaded by unloading the speech model. Until a phone measurement says both fit, only the speech model is resident and polish is deterministic.
 
@@ -95,7 +95,7 @@ Engineering goals that sit under those checks:
 Permanent, from the baseline:
 
 - Hosted API, account, subscription, telemetry SDK, or uploading audio, transcripts, or contacts.
-- Accessibility Service, overlay permission, global hotkey, programmatic IME switch, continuous background recording.
+- Keystroke capture, gestures, or password-field reading through the Accessibility service. Global hotkey, programmatic IME switch, and continuous background recording.
 - A general-purpose keyboard (QWERTY, autocorrect, swipe, multilingual layouts).
 - Bundled model weights in Git or in the debug APK.
 - iOS, desktop, and shared Kotlin Multiplatform code.
@@ -266,7 +266,7 @@ flowchart TD
 
 Gboard is expected to ignore paths A and B. The UI says that as an expectation. The device checklist either confirms it or contradicts it. Only a passed checklist row may harden the wording into “Gboard does not use this app’s voice recognition.”
 
-What we will not add in any MVP PR: an `AccessibilityService`, `SYSTEM_ALERT_WINDOW`, a floating bubble, `InputMethodManager.switchToLastInputMethod` or any other programmatic IME switch, a global key listener, or recording that starts because the screen turned on.
+What we will not add in any MVP PR: `InputMethodManager.switchToLastInputMethod` or any other programmatic IME switch, a global key listener, or recording that starts because the screen turned on. The floating button the owner added on 27 December 2026 uses `SYSTEM_ALERT_WINDOW` and an `AccessibilityService`. That service does not capture keys, does not perform gestures, and does not insert into a password field. The microphone for it still starts from a resumed activity.
 
 ### Session state machine
 
@@ -800,9 +800,9 @@ The deterministic function is the first `TextPolish`. Store both strings. `trans
 
 `targetSdk` 36 means the Android 14 while-in-use rule applies. A microphone foreground service must be created while the app has a visible activity, unless a while-in-use exemption applies. Those exemptions are a system component starting the service, a widget, a notification, a `PendingIntent` from a visible app, a device owner, `VoiceInteractionService`, or `START_ACTIVITIES_FROM_BACKGROUND`. The current input method is an exemption from ordinary background foreground-service starts. It is not on the while-in-use list. Source: [restrictions on starting a foreground service from the background](https://developer.android.com/develop/background-work/services/fgs/restrictions-bg-start).
 
-`PermissionChecker.checkSelfPermission` returning granted does not prove the process may open the mic. This app is not a `VoiceInteractionService` and must not become one. Do not add an Accessibility Service, an overlay, or a new permission to get around the rule.
+`PermissionChecker.checkSelfPermission` returning granted does not prove the process may open the mic. This app is not a `VoiceInteractionService` and must not become one. The floating button does not get around this rule. Its overlay tap opens `BubbleMicActivity`, and that resumed activity is what starts the microphone service.
 
-One rule: only a resumed activity calls `startForegroundService` for `RecorderService`. `MainActivity` does it for the in-app mic. `VoiceInputActivity` does it for the other three origins. `AppRecognitionService` and `VoiceInputMethodService` never call it.
+One rule: only a resumed activity calls `startForegroundService` for `RecorderService`. `MainActivity` does it for the in-app mic. `VoiceInputActivity` does it for the recognition service, the recognize-speech activity, and the voice keyboard. `BubbleMicActivity` does it for the floating button, and it finishes after `startForeground` so the other app’s keyboard can return. The overlay, the accessibility service, `AppRecognitionService`, and `VoiceInputMethodService` never call it.
 
 ```mermaid
 sequenceDiagram
@@ -1184,7 +1184,7 @@ Audio, contacts, the focused app’s package name, clipboard contents, keystroke
 | --- | --- | --- |
 | **RecognitionService first, then the recognize-speech activity, then a thin voice IME** | Keyboards that already call `SpeechRecognizer` keep their own keys and insert our text. The activity covers `RECOGNIZE_SPEECH`. The IME covers keyboards that never delegate, which is the expected Gboard case. | The user must select a voice-input provider, and Gboard users must switch input methods for that moment. Onboarding has to say so. |
 | **A full custom keyboard as the primary path** | `commitText` works while our keyboard is selected. | It only works while our keyboard is selected. It does not reproduce the system speech path. A QWERTY keyboard is a different product and will be judged as one. |
-| **Accessibility Service or an overlay bubble** | Could type into other apps or float a button. | Explicitly rejected. It is a privileged, user-hostile API for this job, and it is the wrong trust model for a microphone app. |
+| **Floating button over the current keyboard** | The user keeps Gboard. A button starts recording. The check mark places text in the focused field. | Added on 27 December 2026. It needs Display over other apps and an Accessibility service. The service reads the focused field only to place text. Password fields stay blocked. It does not capture keystrokes or perform gestures. The microphone still starts from `BubbleMicActivity`. |
 
 **Decision:** the four-path order in the baseline. The voice IME is start, stop, cancel, status, the system picker, and `commitText` on the connection delivered after the panel finishes. The wait for that connection is armed only after `finish()` and ends at `IME_RESHOW_DEADLINE_MS` if `onStartInput` does not arrive, so the session reaches `Completed` and the next dictation is legal. It refuses password fields at the start tap and again on that later connection. It does not read the field.
 
@@ -1395,7 +1395,7 @@ If a current SDK document contradicts the baseline, stop and write the contradic
 | The measured model is slower than speech, or stop-to-text on a short clip misses 1500 ms | High | Do not upload audio. Measure Whisper Base, then Whisper Tiny, on the same phone. If those also fail the bar, the ADR rejects them and check 4 stays open. Do not switch family in that change. A faster family is a later measured row. |
 | The model card license is stricter than we can ship, or a converted GGUF does not keep the MIT terms OpenAI publishes for Whisper | High | Do not add the row. The engine license does not license the weights. |
 | Gboard does not call us | Medium | Expected. Ship the voice IME and keep the UI wording tentative until the checklist row is passed. |
-| `startActivity` from `RecognitionService` is blocked even with `FLAG_ACTIVITY_NEW_TASK` | High | The flag is required and is not a substitute for `BIND_ALLOW_ACTIVITY_STARTS`. If the start is still blocked, do not start `RecorderService` from the service or the IME. Write the SDK result in `Docs/Status.md` and stop that PR. Do not add an overlay, an Accessibility Service, or a permission. The in-app mic on `MainActivity` still stands. |
+| `startActivity` from `RecognitionService` is blocked even with `FLAG_ACTIVITY_NEW_TASK` | High | The flag is required and is not a substitute for `BIND_ALLOW_ACTIVITY_STARTS`. If the start is still blocked, do not start `RecorderService` from the recognition service or the IME. Write the SDK result in `Docs/Status.md` and stop that PR. The floating button is a separate path, and its microphone still starts from a resumed activity. The in-app mic on `MainActivity` still stands. |
 | `startForeground` throws even from the resumed activity | High | `onStartCommand` catches `SecurityException` and `ForegroundServiceStartNotAllowedException`, signals `StartFailed`, `stopSelf`, returns `START_NOT_STICKY`. Do not open `AudioRecord`. |
 | The process is killed while models are loaded or text is being inserted | High | Persist the transcript and the delivered text first. Keep the speech model. Do not load the polish model until the combined measurement fits. `START_NOT_STICKY` so the mic does not come back on its own. |
 | The polish model makes every utterance slow | High | Do not unload speech to load it. `POLISH_DEADLINE_MS` (2000, an engineering deadline) delivers the deterministic text. If the phone usually hits that deadline, the ADR leaves the language model unloaded. |

@@ -105,6 +105,12 @@ class SessionReducerTest {
     }
 
     @Test
+    fun theFloatingButtonStartsAsCopyOfferedAndCommitsWhenTheFieldTakesTheText() {
+        assertEquals(InsertionOutcome.CopyOffered, initialOutcome(SessionOrigin.Bubble))
+        assertEquals(InsertionOutcome.Committed, successOutcome(SessionOrigin.Bubble))
+    }
+
+    @Test
     fun aFailedInsertKeepsThePersistedText() {
         val persisting = SessionReducer.reduce(polishing(), PolishFallback("hello ", 4)).state
         val inserted = SessionReducer.reduce(persisting, RowWritten("row-1"))

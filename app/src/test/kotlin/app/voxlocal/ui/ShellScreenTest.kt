@@ -52,12 +52,16 @@ class ShellScreenTest {
         var continued = false
         var openedSettings = false
         var openedKeyboard = false
+        var openedOverlay = false
+        var openedAccessibility = false
         compose.setContent {
             VoxLocalTheme {
                 OnboardingScreen(
                     onContinue = { continued = true },
                     onVoiceSettings = { openedSettings = true },
                     onKeyboardSettings = { openedKeyboard = true },
+                    onOverlaySettings = { openedOverlay = true },
+                    onAccessibilitySettings = { openedAccessibility = true },
                 )
             }
         }
@@ -77,6 +81,13 @@ class ShellScreenTest {
         ).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Keyboard settings").performScrollTo().performClick()
         assertTrue(openedKeyboard)
+        compose.onNodeWithText(
+            "A button can sit on top of the app you are typing in. Your keyboard stays. Tap the button to record. Tap the check mark to stop and place the text in the field. Tap X to discard the recording.",
+        ).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Display over other apps").performScrollTo().performClick()
+        assertTrue(openedOverlay)
+        compose.onNodeWithText("Accessibility settings").performScrollTo().performClick()
+        assertTrue(openedAccessibility)
         compose.onNodeWithText("Continue").performScrollTo().performClick()
         assertTrue(continued)
     }

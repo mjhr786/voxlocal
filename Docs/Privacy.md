@@ -14,11 +14,11 @@ The speech model file lives in app storage that Android already keeps out of bac
 
 Settings can be restored by Android backup. Those settings are the duration limit, the trailing-space switch, whether onboarding is finished, and cached names of the active speech model and the active cleanup model. A cached name is not the model file. If the file is not on the phone, the app does not load one. Room remains the authority for which file is active.
 
-The app does not store contacts, location, the name of the app you were typing in, keystrokes, or the text that was already in the field.
+The app does not store contacts, location, the name of the app you were typing in, or keystrokes. The accessibility service reads the focused field only to place dictated text, and it does not save what was already there. Password fields are skipped.
 
 ## Clipboard
 
-Copy puts the dictated text on the clipboard only after you tap Copy. The app does not read the clipboard and does not put your previous clip back.
+Copy puts the dictated text on the clipboard after you tap Copy. If the floating button cannot place that text in the field, the same clip is put on the clipboard so you can paste it. The app does not read the clipboard and does not put your previous clip back.
 
 The app clears that clip when you leave VoxLocal and come back, when the voice keyboard is shown again after it was hidden, or when the next recording starts. It does not clear the clip on the way out, because that is when you paste.
 
@@ -44,8 +44,10 @@ The app asks for these permissions. The microphone is the only one that shows a 
 | Microphone foreground service (`FOREGROUND_SERVICE_MICROPHONE`) | The recording notice while the microphone is on |
 | Data-sync foreground service (`FOREGROUND_SERVICE_DATA_SYNC`) | The download notice while a model file is transferring |
 | Notifications (`POST_NOTIFICATIONS`) | So Android 13 and newer can show those notices |
+| Display over other apps (`SYSTEM_ALERT_WINDOW`) | The floating button. Android grants this from system settings, not from a prompt inside VoxLocal. |
+| Accessibility service | Places dictated text in the focused field. You turn it on in system settings. VoxLocal cannot turn it on. Password fields stay blocked. |
 
-The app does not request storage management, accessibility, an overlay, contacts, location, phone state, or a battery-optimization exemption.
+The app does not request storage management, contacts, location, phone state, or a battery-optimization exemption.
 
 The download library merged into the app also requests wake lock, network state, boot completed, and foreground service. Those let an unfinished model download resume. They do not start the microphone. This app does not add a permission so another app can start the microphone screen.
 
@@ -74,5 +76,5 @@ Each row was checked against the file. The date for a row is in the introduction
 - [x] A failed checksum deletes the partial and does not call delete on the verified file. File: `app/src/main/kotlin/app/voxlocal/data/download/DownloadExecutor.kt`.
 - [x] Cancel and focus loss release the microphone. Destruction of the recording service stops capture. A duck does not. Files: `app/src/main/kotlin/app/voxlocal/speech/InProcessDictation.kt`, `app/src/main/kotlin/app/voxlocal/speech/AudioFocus.kt`, `app/src/main/kotlin/app/voxlocal/speech/RecorderService.kt`.
 - [x] The recording service is `microphone`. The download service and the merged WorkManager service are `dataSync`. File: `app/src/main/AndroidManifest.xml`. WorkManager 2.12.0 also contributes wake lock, network state, boot completed, and foreground service.
-- [x] The app manifest requests the six permissions in the table above and does not request a microphone hand-off permission. File: `app/src/main/AndroidManifest.xml`.
+- [x] The app manifest requests the install-time permissions in the table above, plus Display over other apps, and does not request a microphone hand-off permission. The accessibility service is bound with `BIND_ACCESSIBILITY_SERVICE`. File: `app/src/main/AndroidManifest.xml`. The phone has not confirmed the floating button.
 - [x] Release minify and resource shrinking are on. Debug stays unminified. The JNI keep rules for `NativeBridge` and `PolishNativeBridge` are in `app/proguard-rules.pro`. `Docs/Status.md` records that the release build has not been installed.

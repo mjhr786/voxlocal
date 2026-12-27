@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
@@ -20,11 +21,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.voxlocal.R
+import app.voxlocal.ui.openAccessibilitySettings
+import app.voxlocal.ui.openOverlaySettings
 import app.voxlocal.domain.audio.DurationCapPolicy
 import app.voxlocal.domain.settings.Settings
 import kotlin.math.roundToInt
@@ -33,6 +37,7 @@ import kotlin.math.roundToInt
 fun SettingsRoute(
     viewModel: SettingsViewModel,
 ) {
+    val context = LocalContext.current
     val state by viewModel.state.collectAsStateWithLifecycle()
     val engineVersion by viewModel.engineLabel.collectAsStateWithLifecycle()
     SettingsScreen(
@@ -40,6 +45,8 @@ fun SettingsRoute(
         engineVersion = engineVersion,
         onTrailingSpace = viewModel::setTrailingSpace,
         onDurationCap = viewModel::setDurationCapSeconds,
+        onOverlaySettings = { openOverlaySettings(context) },
+        onAccessibilitySettings = { openAccessibilitySettings(context) },
     )
 }
 
@@ -49,6 +56,8 @@ fun SettingsScreen(
     engineVersion: String?,
     onTrailingSpace: (Boolean) -> Unit,
     onDurationCap: (Int) -> Unit,
+    onOverlaySettings: () -> Unit = {},
+    onAccessibilitySettings: () -> Unit = {},
 ) {
     var capDraft by rememberSaveable(state.durationCapSeconds) {
         mutableStateOf(state.durationCapSeconds)
@@ -143,6 +152,26 @@ fun SettingsScreen(
             text = stringResource(R.string.settings_licenses_body),
             style = MaterialTheme.typography.bodyLarge,
         )
+        Text(
+            text = stringResource(R.string.settings_bubble),
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Text(
+            text = stringResource(R.string.settings_bubble_body),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Button(
+            onClick = onOverlaySettings,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.action_overlay_settings))
+        }
+        Button(
+            onClick = onAccessibilitySettings,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(text = stringResource(R.string.action_accessibility_settings))
+        }
         Text(
             text = stringResource(R.string.settings_privacy),
             style = MaterialTheme.typography.titleLarge,

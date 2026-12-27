@@ -5,6 +5,7 @@ enum class SessionOrigin {
     RecognitionService,
     RecognizeSpeechActivity,
     VoiceIme,
+    Bubble,
 }
 
 enum class InsertionOutcome {
@@ -31,12 +32,15 @@ fun initialOutcome(origin: SessionOrigin): InsertionOutcome = when (origin) {
     SessionOrigin.RecognitionService,
     SessionOrigin.RecognizeSpeechActivity,
     SessionOrigin.VoiceIme,
+    SessionOrigin.Bubble,
     -> InsertionOutcome.CopyOffered
 }
 
 fun successOutcome(origin: SessionOrigin): InsertionOutcome = when (origin) {
     SessionOrigin.InApp -> InsertionOutcome.NotRequested
-    SessionOrigin.VoiceIme -> InsertionOutcome.Committed
+    SessionOrigin.VoiceIme,
+    SessionOrigin.Bubble,
+    -> InsertionOutcome.Committed
     SessionOrigin.RecognitionService,
     SessionOrigin.RecognizeSpeechActivity,
     -> InsertionOutcome.ReturnedToCaller

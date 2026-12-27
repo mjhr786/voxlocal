@@ -64,9 +64,11 @@ class RecorderService : Service() {
         val host = host()
         val pcm = pcm()
         if (host == null || pcm == null || id.isEmpty() || !host.expectsMic(id)) {
+            MicForegroundGate.denied(id)
             stopForegroundAndSelf()
             return START_NOT_STICKY
         }
+        MicForegroundGate.opened(id)
         val opened = openVoiceCapture(microphoneContext())
         if (opened == null) {
             scope.launch { host.startFailed(id) }
@@ -186,6 +188,7 @@ class RecorderService : Service() {
     }
 
     private fun failStart(sessionId: String) {
+        MicForegroundGate.denied(sessionId)
         val host = host()
         if (host != null && sessionId.isNotEmpty()) {
             scope.launch { host.startFailed(sessionId) }

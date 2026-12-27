@@ -262,6 +262,48 @@ class ArchitectureBoundaryTest {
     }
 
     @Test
+    fun theFloatingButtonDoesNotOpenTheMicrophoneOrReadSecrets() {
+        val main = sourceRoot().resolve("main")
+        val service = main.resolve("kotlin/app/voxlocal/speech/FieldAccessibilityService.kt").readText()
+        assertFalse(service.contains("startForegroundService"))
+        assertFalse(service.contains("RecorderService"))
+        assertFalse(service.contains("AudioRecord"))
+        assertFalse(service.contains("dispatchGesture"))
+        assertFalse(service.contains("getTextBeforeCursor"))
+        assertFalse(service.contains("getPrimaryClip"))
+        assertTrue(service.contains("ACTION_SET_TEXT"))
+        assertTrue(service.contains("isPassword"))
+        assertFalse(service.contains("SessionOrigin.Bubble"))
+
+        val overlay = main.resolve("kotlin/app/voxlocal/speech/BubbleOverlay.kt").readText()
+        assertTrue(overlay.contains("TYPE_APPLICATION_OVERLAY"))
+        assertTrue(overlay.contains("FLAG_NOT_FOCUSABLE"))
+        assertTrue(overlay.contains("FLAG_NOT_TOUCH_MODAL"))
+        assertFalse(overlay.contains("AudioRecord"))
+
+        val trampoline = main.resolve("kotlin/app/voxlocal/speech/BubbleMicActivity.kt").readText()
+        assertTrue(trampoline.contains("startForegroundService"))
+        assertTrue(trampoline.contains("SessionOrigin.Bubble"))
+        assertTrue(trampoline.contains("MicForegroundGate"))
+        assertFalse(trampoline.contains("AudioRecord"))
+        assertFalse(trampoline.contains("requestPermissions"))
+
+        val manifest = main.resolve("AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android.permission.SYSTEM_ALERT_WINDOW"))
+        assertTrue(manifest.contains("android.permission.BIND_ACCESSIBILITY_SERVICE"))
+        assertTrue(manifest.contains(".speech.FieldAccessibilityService"))
+        assertTrue(manifest.contains(".speech.BubbleMicActivity"))
+        assertTrue(manifest.contains("android:taskAffinity=\"app.voxlocal.bubble\""))
+        assertTrue(manifest.contains("android:exported=\"false\""))
+
+        val xml = main.resolve("res/xml/accessibility_service.xml").readText()
+        assertTrue(xml.contains("canRetrieveWindowContent=\"true\""))
+        assertTrue(xml.contains("flagRetrieveInteractiveWindows"))
+        assertFalse(xml.contains("canPerformGestures"))
+        assertFalse(xml.contains("flagRequestFilterKeyEvents"))
+    }
+
+    @Test
     fun userFacingSourcesDoNotNameHandy() {
         val bannedPhrases = listOf(
             "Handy",

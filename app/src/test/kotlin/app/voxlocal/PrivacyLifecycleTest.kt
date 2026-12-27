@@ -89,13 +89,12 @@ class PrivacyLifecycleTest {
                 "android.permission.FOREGROUND_SERVICE_MICROPHONE",
                 "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
                 "android.permission.POST_NOTIFICATIONS",
+                "android.permission.SYSTEM_ALERT_WINDOW",
             ),
             names,
         )
         listOf(
             "MANAGE_EXTERNAL_STORAGE",
-            "BIND_ACCESSIBILITY_SERVICE",
-            "SYSTEM_ALERT_WINDOW",
             "READ_CONTACTS",
             "WRITE_CONTACTS",
             "ACCESS_FINE_LOCATION",

@@ -2,4 +2,9 @@
 <resources>
     <color name="ic_launcher_background">#0F3D3E</color>
     <color name="window_background">#F4F7F7</color>
+    <color name="bubble_idle">#C8C4CE</color>
+    <color name="bubble_glyph">#1C1C1C</color>
+    <color name="bubble_pill">#D4C6E2</color>
+    <color name="bubble_check">#6D28D9</color>
+    <color name="bubble_on_check">#FFFFFF</color>
 </resources>

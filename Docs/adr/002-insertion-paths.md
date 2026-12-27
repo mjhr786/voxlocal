@@ -35,10 +35,11 @@ Rules that stay with those paths:
 - `RecorderService` is the single `AudioRecord` owner. `onStartCommand` calls `startForeground` with the microphone type before opening the recorder, and returns `START_NOT_STICKY`.
 - Tap to toggle. No hold-to-talk, no global hotkey, no continuous background recording.
 - Gboard is expected not to delegate to a third-party recognizer. That is not stated as fact until the phone test says so.
+- On 27 December 2026 the owner added a floating button. It draws over other apps and an Accessibility service places text in the focused field while the current keyboard stays. Password fields stay blocked. The service does not capture keystrokes or perform gestures, and it does not store the field text. `BubbleMicActivity` is the resumed activity that starts the microphone, and it finishes after `startForeground` so the keyboard can return. The overlay and the accessibility service do not start `RecorderService`.
 
 ## Consequences
 
-- No Accessibility Service, no overlay permission, no floating bubble, and no programmatic keyboard switch.
-- Cancel inserts nothing. Stop keeps the text even if insertion fails.
+- No programmatic keyboard switch. The floating button is an extra insertion path, not a replacement for the voice keyboard.
+- Cancel inserts nothing. Stop keeps the text even if insertion fails. A failed floating-button insert puts the dictated text on the clipboard.
 - Prompt 8 verifies the recognition-service manifest metadata against the pinned SDK before any sample XML is copied.
 - Headset and Bluetooth microphones stay a known limitation until the device checklist records a result.

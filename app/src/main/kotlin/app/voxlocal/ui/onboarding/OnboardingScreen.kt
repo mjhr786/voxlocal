@@ -24,6 +24,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.voxlocal.R
+import app.voxlocal.ui.openAccessibilitySettings
+import app.voxlocal.ui.openOverlaySettings
 
 @Composable
 fun OnboardingRoute(
@@ -34,6 +36,8 @@ fun OnboardingRoute(
         onContinue = viewModel::finish,
         onVoiceSettings = { openVoiceInputSettings(context) },
         onKeyboardSettings = { openInputMethodSettings(context) },
+        onOverlaySettings = { openOverlaySettings(context) },
+        onAccessibilitySettings = { openAccessibilitySettings(context) },
     )
 }
 
@@ -42,6 +46,8 @@ fun OnboardingScreen(
     onContinue: () -> Unit,
     onVoiceSettings: () -> Unit = {},
     onKeyboardSettings: () -> Unit = {},
+    onOverlaySettings: () -> Unit = {},
+    onAccessibilitySettings: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -92,6 +98,26 @@ fun OnboardingScreen(
                 text = stringResource(R.string.onboarding_gboard),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            Text(
+                text = stringResource(R.string.onboarding_bubble),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.onboarding_bubble_access),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Button(
+                onClick = onOverlaySettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.action_overlay_settings))
+            }
+            Button(
+                onClick = onAccessibilitySettings,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.action_accessibility_settings))
+            }
             Button(
                 onClick = onContinue,
                 modifier = Modifier.fillMaxWidth(),

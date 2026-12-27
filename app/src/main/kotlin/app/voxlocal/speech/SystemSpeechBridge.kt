@@ -9,6 +9,7 @@ import app.voxlocal.domain.session.ExternalDelivery
 import app.voxlocal.domain.session.FailReason
 import app.voxlocal.domain.session.SessionOrigin
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Holds the recognizer callback for one in-process session.
@@ -18,6 +19,12 @@ class SystemSpeechBridge : ExternalDelivery {
     private val ledger = ReplyLedger()
     private val callbacks = ConcurrentHashMap<String, RecognitionService.Callback>()
     private val panels = ConcurrentHashMap<String, PanelTarget>()
+    private val bubbleInserter = AtomicReference<((String) -> Boolean)?>(null)
+
+    /** The accessibility service registers this. A null inserter means the text was not placed. */
+    fun setBubbleInserter(inserter: ((String) -> Boolean)?) {
+        bubbleInserter.set(inserter)
+    }
 
     fun attachCallback(sessionId: String, callback: RecognitionService.Callback) {
         callbacks[sessionId] = callback
@@ -47,6 +54,7 @@ class SystemSpeechBridge : ExternalDelivery {
         return when (origin) {
             SessionOrigin.RecognitionService -> sendResults(sessionId, text)
             SessionOrigin.RecognizeSpeechActivity -> sendPanel(sessionId, text)
+            SessionOrigin.Bubble -> bubbleInserter.get()?.invoke(text) == true
             SessionOrigin.InApp, SessionOrigin.VoiceIme -> false
         }
     }

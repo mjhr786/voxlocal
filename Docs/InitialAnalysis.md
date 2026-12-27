@@ -8,7 +8,7 @@
 
 The product name is **VoxLocal**. The tagline is **Voice AI. Completely on-device.** The launcher label is `VoxLocal`. The tagline appears on onboarding and in About. It means the speech model and the polish model run on the phone. It does not add a chatbot, a cloud model, or an account.
 
-Wispr Flow is the speed and cleanup reference. It is not the architecture to copy. Wispr’s help center says transcription needs an internet connection, and that Android dictation starts from a floating bubble. Wispr also describes a keyboard path. VoxLocal does not send audio to a server, does not use an Accessibility Service, and does not draw over other apps. Text gets into the field through Android’s voice-input provider and a thin voice keyboard. The speed has to come from the on-device pipeline in this file. A cloud model would match Wispr’s latency by abandoning the product.
+Wispr Flow is the speed and cleanup reference. It is not the architecture to copy. Wispr’s help center says transcription needs an internet connection. VoxLocal does not send audio to a server. On 27 December 2026 the owner chose a floating button that stays over the keyboard already on screen. That button uses Display over other apps and an Accessibility service to place text in the focused field. Password fields stay blocked. The service does not read keystrokes, does not perform gestures, and does not store the field text. The voice-input provider and the thin voice keyboard remain. The speed still has to come from the on-device pipeline in this file. A cloud model would match Wispr’s latency by abandoning the product.
 
 This app is not Handy. The Handy name, logo, icon, and brand assets are not open source. Use the VoxLocal name and our own icon. Do not imply that CJ Pais or the Handy project ships or endorses this app.
 
@@ -54,7 +54,7 @@ The previous draft was a cloud-development plan plus a 13-prompt pack. The devel
 - One milestone at a time, with a build and tests before the next milestone.
 - Firebase Studio is not a fallback. Google has disabled new workspaces and is shutting Firebase Studio down on 22 March 2027.
 - `InputConnection.commitText()` remains the insertion API for our own keyboard.
-- Accessibility Service is not used for insertion, global keys, or reading other apps.
+- The Accessibility service reads only the focused field, and only to place dictated text. It is not used for global keys, gestures, or storing what was already typed.
 
 ---
 
@@ -91,7 +91,7 @@ Mobile MVP uses tap to start and tap to stop. Handy’s hold-to-talk shortcut ha
 
 - A hosted API, account, subscription, or telemetry SDK.
 - Uploading audio, transcripts, or contacts.
-- Accessibility Service.
+- Using the Accessibility service to capture keystrokes, perform gestures, or read password fields.
 - A general-purpose keyboard with autocorrect, swipe, or multilingual layouts.
 - Bundled model weights in Git or in the debug APK.
 - iOS, desktop, and shared Kotlin Multiplatform code in this repository’s first release.
@@ -140,7 +140,7 @@ Business rules live in `domain` and do not import Android types.
 
 ## 4. How text gets into other apps
 
-Handy pastes into whatever field is focused. Android does not allow that from an ordinary foreground service. These are the supported paths.
+Handy pastes into whatever field is focused. Android does not allow that from an ordinary foreground service. These are the supported paths. Path E is the floating button added on 27 December 2026.
 
 ```mermaid
 flowchart TD
@@ -149,6 +149,7 @@ flowchart TD
   mic --> pathB[App or site sends RECOGNIZE_SPEECH]
   mic --> pathC[User switches to our voice keyboard]
   mic --> pathD[Mic button inside our app]
+  mic --> pathE[Floating button over the current keyboard]
   pathA --> session[Our recognition session]
   pathB --> panel[Voice panel activity]
   pathC --> ime[Voice IME]
@@ -157,6 +158,8 @@ flowchart TD
   panel --> pipe
   ime --> pipe
   home --> pipe
+  pathE --> bubble[Resumed trampoline, then accessibility insert]
+  bubble --> pipe
   pipe --> back[Return text to the caller or commitText]
   back --> clip[On failure: history plus copy]
 ```
@@ -193,10 +196,13 @@ The home screen records and shows the transcript before any other app is involve
 
 Clipboard is the fallback, not the design. We do not leave the transcript on the clipboard longer than the copy action requires. We do not read or restore the user’s previous clipboard unless a later spike shows a reliable, permission-free way.
 
+### Path E — floating button
+
+On 27 December 2026 the owner chose this path so Gboard can stay on screen. A button draws over the other app. Tap starts a recording. X discards it and inserts nothing. The check mark stops and places the text in the focused field. The microphone still starts from a resumed activity, `BubbleMicActivity`, which finishes once the microphone foreground service is up so the keyboard can return. The Accessibility service places the text with `ACTION_SET_TEXT` at the selection. It does not start the microphone. Password fields stay blocked. If the text cannot be placed, it stays in history and is put on the clipboard.
+
 ### What we will not do
 
-- We will not use an Accessibility Service to type into other apps.
-- We will not request overlay permission for a floating bubble in the MVP.
+- We will not extend the Accessibility service to keystroke capture, gestures, or password fields.
 - We will not programmatically switch the active keyboard. Only the user or the system can do that.
 - We will not record while no user action started the session.
 - We will not keep recording after the user leaves the flow, except for the few seconds needed to finish a clip they already stopped. Continuous background recording is out of scope.
@@ -468,7 +474,7 @@ The owner settled these on 21 December 2026. The coding agent must not change th
 1. App license: **MIT**. Prompt 13 adds a root `LICENSE` file and the third-party attribution inventory. Third-party licenses are recorded as each library is added. The app license does not license the model weights.
 2. First speech model: **OpenAI Whisper Small**, multilingual (whisper-small, not whisper-small.en). The engine stays transcribe.cpp. The spike measures one public ungated GGUF of that model. The exact file, URL, byte size, and SHA-256 are written into `Docs/adr/007-first-asr-model.md` from the file that was fetched. Do not invent them in an earlier prompt. OpenAI publishes the Whisper weights under MIT. A converted GGUF can add terms, so the spike re-reads that file’s card before the row is added. If the measured model is slower than speech, or a short clip misses the 1500 ms stop-to-text target, the next try is Whisper Base, then Whisper Tiny, measured the same way. Do not send audio to a server, and do not switch family in that same change. A faster family is allowed only as a later measured row.
 3. Test phone: the owner’s iQOO Neo 6, Android 14, Funtouch OS 14, RAM reported as 8 + 8 GB on 21 December 2026. It is the device for sideload, microphone, insertion, and speed. The build is `arm64-v8a` only, so a 32-bit phone cannot install it.
-4. Text polish is part of the product and stays on the device. The owner required a polish language model, and Wispr Flow-like speed, before implementation started. The polish model file is not chosen here. Prompt 12 measures one small public ungated GGUF and records whether both models fit. Cloud polish, an Accessibility Service, and a floating bubble are not options. The tagline covers the polish model. It still does not mean a chatbot.
+4. Text polish is part of the product and stays on the device. The owner required a polish language model, and Wispr Flow-like speed, before implementation started. The polish model file is not chosen here. Prompt 12 measures one small public ungated GGUF and records whether both models fit. Cloud polish is not an option. The floating button the owner added on 27 December 2026 still keeps speech and polish on the device. The tagline covers the polish model. It still does not mean a chatbot.
 
 Decided identity, which the coding agent must not change: display name **VoxLocal**, tagline **Voice AI. Completely on-device.**, `applicationId` and Kotlin namespace **`app.voxlocal`**. There is no owner domain. A later id change is a new install, and the model and history do not move.
 
@@ -497,7 +503,7 @@ Rules:
 7. Do not add a cloud AI SDK, an inference endpoint, analytics, or an account system.
 8. Do not upload or log audio or transcripts.
 9. Do not commit model weights, keystores, or secrets.
-10. Do not add an Accessibility Service, a floating overlay, or a full typing keyboard.
+10. Do not add a full typing keyboard. The floating button and its Accessibility service are the 27 December 2026 decision. Do not extend that service to keystroke capture, gestures, or password fields.
 11. Do not add whisper.cpp, sherpa-onnx, llama.cpp, or an extra ONNX Runtime unless the milestone you are executing names that library. llama.cpp is named only by Prompt 12.
 12. Do not unload the speech model to run polish. Do not load the polish language model before Prompt 12’s phone measurement. Do not load two speech models.
 13. Do not claim a device behavior works unless a phone or a test you ran shows it.
@@ -517,7 +523,7 @@ Create:
 - `Docs/adr/001-kotlin-android.md` through `Docs/adr/006-runtime-pending.md`, covering language, insertion paths, engine strategy, storage and backup, CI, and the pending engine spike.
 - A short component list in `Docs/Status.md` that matches the components in the baseline.
 
-Do not reopen iOS, Kotlin Multiplatform, Accessibility Service, a cloud model, or a floating bubble. Do not write application code yet. If you disagree with a settled decision, record the disagreement in `Docs/Status.md` under “Challenges” and stop for a review.
+Do not reopen iOS, Kotlin Multiplatform, or a cloud model. The floating button was added later, on 27 December 2026. Do not write application code yet. If you disagree with a settled decision, record the disagreement in `Docs/Status.md` under “Challenges” and stop for a review.
 
 The ADRs record the decided license (MIT), the first speech model to measure (OpenAI Whisper Small, file not yet pinned), the on-device polish stage (deterministic first, llama.cpp only in Prompt 12, no model URL), and the test device (the owner’s personal phone). `006` records that the speech session accepts frames, that polish is a separate port, and that neither spike has run. Acceptance: the new docs quote no model URL or checksum, and they name transcribe.cpp as the first engine to spike.
 
